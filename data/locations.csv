@@ -1,0 +1,101 @@
+locationID,location,region,nation,greaterPopulation,metroGDP,annualGrowthPercentage,latitude,longitude,altitude
+1,Philadelphia,Pennsylvania,USA,6330000,582.1,0.25%,39.95,-75.17,39
+2,Oklahoma City,Oklahoma,USA,1512813,100.1,1.00%,35.47,-97.52,1201
+3,Atlanta,Georgia,USA,6482182,604.3,1.00%,33.75,-84.39,1050
+4,Boston,Massachusetts,USA,5034221,644.8,0.24%,42.36,-71.06,141
+5,New York City,New York,USA,22400000,2442.5,0.73%,40.71,-74.01,33
+6,Chicago,Illinois,USA,9260000,923.1,0.20%,41.88,-87.63,597
+7,Charlotte,North Carolina,USA,2940000,277.1,1.90%,35.23,-80.84,751
+8,Cleveland,Ohio,USA,2170000,173.1,0.30%,41.5,-81.69,653
+9,Dallas,Texas,USA,8477157,800.6,2.00%,32.78,-96.8,430
+10,Denver,Colorado,USA,3092037,330.2,1.00%,39.74,-104.99,5280
+11,Detroit,Michigan,USA,4390913,348,0.59%,42.33,-83.05,600
+12,San Francisco,California,USA,6650000,1243.1,0.68%,37.77,-122.42,52
+13,Houston,Texas,USA,7800000,757.8,1.60%,29.76,-95.37,80
+14,Indianapolis,Indiana,USA,2174599,199.2,1.03%,39.77,-86.16,715
+15,Los Angeles,California,USA,18450000,1354.7,0.64%,34.05,-118.24,305
+16,Memphis,Tennessee,USA,1337779,102.9,0.80%,35.15,-90.05,337
+17,Miami,Florida,USA,6140000,575,0.89%,25.76,-80.19,6
+18,Milwaukee,Wisconsin,USA,1560000,130.9,0.38%,43.04,-87.91,617
+19,Minneapolis,Minnesota,USA,3750000,369.3,0.83%,44.98,-93.27,830
+20,New Orleans,Louisiana,USA,1270000,102.4,-0.90%,29.95,-90.07,3
+21,Orlando,Florida,USA,2820000,233.2,1.30%,28.54,-81.38,82
+22,Phoenix,Arizona,USA,5190000,435.5,1.14%,33.45,-112.07,1086
+23,Portland,Oregon,USA,2510000,225.3,1.00%,45.52,-122.68,50
+24,Sacramento,California,USA,2450000,189.6,0.70%,38.58,-121.49,30
+25,San Antonio,Texas,USA,2760000,182.1,1.70%,29.42,-98.49,650
+26,Toronto,Ontario,Canada,7100000,410,0.00%,43.65,-79.38,251
+27,Salt Lake City,Utah,USA,1300000,147.5,1.40%,40.76,-111.89,4226
+28,Washington D.C.,District of Columbia,USA,6300000,749.1,0.90%,38.91,-77.04,125
+29,Westchester,New York,USA,1000000,120,0.30%,41.03,-73.76,223
+30,Portland,Maine,USA,560000,40,0.80%,43.66,-70.26,50
+31,Santa Cruz,California,USA,270000,25,0.20%,36.97,-122.03,20
+32,Austin,Texas,USA,2500000,220,2.50%,30.27,-97.74,489
+33,Coachella Valley,California,USA,470000,25,1.00%,33.72,-116.37,224
+34,Greensboro,North Carolina,USA,780000,45,0.90%,36.07,-79.79,897
+35,Grand Rapids,Michigan,USA,1100000,70,0.60%,42.96,-85.67,610
+36,Rio Grande Valley,Texas,USA,900000,25,1.00%,26.3,-98.16,107
+37,San Diego,California,USA,3280000,290,0.40%,32.72,-117.16,62
+38,Sioux Falls,South Dakota,USA,300000,25,2.00%,43.55,-96.73,1470
+39,Oshkosh,Wisconsin,USA,170000,10,0.30%,44.02,-88.54,760
+40,Des Moines,Iowa,USA,730000,65,1.30%,41.59,-93.62,955
+41,Birmingham,Alabama,USA,1180000,85,0.40%,33.52,-86.8,597
+42,Wilmington,Delaware,USA,720000,55,0.70%,39.74,-75.55,75
+43,Stockton,California,USA,790000,40,1.00%,37.96,-121.29,13
+44,Mexico City,,Mexico,21800000,400,0.50%,19.43,-99.13,7350
+45,Lawrence,Kansas,USA,121000,6.7,,38.97,-95.24,866
+46,Fayetteville,Arkansas,USA,600000,40,2.50%,36.08,-94.17,1400
+47,Tucson,Arizona,USA,1080000,55,1.00%,32.22,-110.97,2389
+48,Provo,Utah,USA,750000,45,2.00%,40.23,-111.66,4551
+49,Champaign,Illinois,USA,236000,14,0.30%,40.11,-88.24,740
+50,Storrs,Connecticut,USA,150000,9,0.20%,41.81,-72.25,650
+51,Gainesville,Florida,USA,345000,20,1.20%,29.65,-82.32,177
+52,Durham,North Carolina,USA,650000,65,1.80%,35.99,-78.90,404
+53,Bloomington,Indiana,USA,160000,9,0.60%,39.17,-86.53,771
+54,Lincoln,Nebraska,USA,340000,23,1.00%,40.81,-96.7,1176
+55,Seattle,Washington,USA,4000000,500,1.50%,47.61,-122.33,175
+56,East Lansing,Michigan,USA,540000,27,0.40%,42.74,-84.48,860
+57,State College,Pennsylvania,USA,160000,9,0.50%,40.79,-77.86,1154
+58,Eugene,Oregon,USA,385000,20,0.70%,44.05,-123.09,430
+59,Columbus,Ohio,USA,2150000,170,1.20%,39.96,-83.0,902
+60,West Lafayette,Indiana,USA,225000,12,0.90%,40.43,-86.91,600
+61,Madison,Wisconsin,USA,690000,55,1.30%,43.07,-89.4,873
+62,Ann Arbor,Michigan,USA,370000,30,0.60%,42.28,-83.74,840
+63,Iowa City,Iowa,USA,180000,13,1.00%,41.66,-91.53,685
+64,Clemson,South Carolina,USA,975000,55,1.50%,34.68,-82.84,850
+65,Tallahassee,Florida,USA,390000,20,0.90%,30.44,-84.28,203
+66,Louisville,Kentucky,USA,1360000,90,0.40%,38.25,-85.76,466
+67,South Bend,Indiana,USA,325000,17,0.20%,41.7,-86.24,725
+68,Raleigh,North Carolina,USA,1500000,110,2.00%,35.78,-78.64,315
+69,Pittsburgh,Pennsylvania,USA,2420000,175,-0.10%,40.44,-80.0,1223
+70,Syracuse,New York,USA,650000,40,0.10%,43.05,-76.15,397
+71,Charlottesville,Virginia,USA,225000,15,0.90%,38.03,-78.48,594
+72,Blacksburg,Virginia,USA,165000,8,0.40%,37.23,-80.41,2080
+73,Winston-Salem,North Carolina,USA,690000,38,0.80%,36.1,-80.24,970
+74,Nashville,Tennessee,USA,2100000,190,1.80%,36.16,-86.78,597
+75,Tuscaloosa,Alabama,USA,270000,13,0.80%,33.21,-87.57,223
+76,Auburn,Alabama,USA,200000,8,1.80%,32.61,-85.48,709
+77,Athens,Georgia,USA,220000,12,1.00%,33.96,-83.38,636
+78,Lexington,Kentucky,USA,520000,35,0.70%,38.04,-84.5,978
+79,Baton Rouge,Louisiana,USA,870000,60,0.30%,30.45,-91.19,56
+80,Oxford,Mississippi,USA,60000,3,1.50%,34.37,-89.52,502
+81,Starkville,Mississippi,USA,50000,2.5,0.50%,33.45,-88.82,374
+82,Columbia,Missouri,USA,215000,12,1.10%,38.95,-92.33,758
+83,Columbia,South Carolina,USA,850000,50,1.20%,34.0,-81.03,292
+84,Knoxville,Tennessee,USA,900000,50,1.00%,35.96,-83.92,886
+85,College Station,Texas,USA,280000,14,2.00%,30.63,-96.33,367
+86,Omaha,Nebraska,USA,980000,80,0.90%,41.26,-95.94,1090
+87,Cincinnati,Ohio,USA,2270000,180,0.50%,39.1,-84.51,482
+88,Providence,Rhode Island,USA,1680000,100,0.30%,41.82,-71.41,75
+89,Lubbock,Texas,USA,330000,18,1.20%,33.58,-101.86,3256
+90,Stillwater,Oklahoma,USA,82000,4,0.80%,36.12,-97.06,886
+91,Morgantown,West Virginia,USA,140000,8,0.50%,39.63,-79.96,960
+92,Waco,Texas,USA,300000,16,1.30%,31.55,-97.15,470
+93,Ames,Iowa,USA,125000,7,0.80%,42.03,-93.62,955
+94,Manhattan,Kansas,USA,135000,7,0.30%,39.18,-96.57,1020
+95,Vitoria-Gasteiz,Basque Country,Spain,260000,14,0.40%,42.85,-2.67,1722
+96,Nanterre,Île-de-France,France,1600000,200,0.50%,48.89,2.21,197
+97,Chalon-sur-Saône,Bourgogne-Franche-Comté,France,105000,4,0.10%,46.78,4.85,590
+98,Trento,Trentino-Alto Adige,Italy,300000,22,0.30%,46.07,11.12,636
+99,Ljubljana,Central Slovenia,Slovenia,540000,30,0.80%,46.06,14.51,968
+100,Melbourne,Victoria,Australia,5300000,330,1.50%,-37.81,144.96,102

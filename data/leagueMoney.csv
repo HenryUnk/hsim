@@ -1,0 +1,3 @@
+leagueID,season,salaryCap,taxLine,firstApron,secondApron,minimumPayroll,roomException,nonTaxpayerMLE,taxpayerMLE,twoWaySalary,exhibit10Bonus,maxUpTo6Years,maxUpTo9Years,max10PlusYears,minimum0,minimum1,minimum2,minimum3,minimum4,minimum5,minimum6,minimum7,minimum8,minimum9,minimum10
+1,2026,164961000,200428000,209015000,221686000,148465000,9366000,15044000,6064000,678882,91000,41240250,49488300,57736350,1357763,2185116,2449421,2537526,2625627,2845883,3066143,3286399,3506659,3524115,3876529
+1,2027,176000000,213000000,222125626,235591424,158400000,,,,,,,,,,,,,,,,,,,

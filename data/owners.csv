@@ -1,0 +1,56 @@
+teamID,ownership,type,netWorth(billions),frugalness,ambition,patience,involvement
+1,Harris Blitzer Sports & Entertainment,company,13.7,50,75,45,45
+2,Professional Basketball Club LLC,company,4.0,70,70,85,25
+3,Tony Ressler,person,13.4,45,60,55,50
+4,Bill Chisholm,person,7.0,80,70,60,40
+5,Joe Tsai,person,13.7,45,55,70,35
+6,Reinsdorf Family,person,2.5,80,40,80,30
+7,Gabe Plotkin & Rick Schnall,person,3.0,60,50,70,40
+8,Dan Gilbert,person,26.7,25,80,50,60
+9,Adelson Family,person,39.9,45,70,50,70
+10,Kroenke Sports & Entertainment,company,21.3,60,70,55,45
+11,Tom Gores,person,6.0,45,60,55,45
+12,Joe Lacob & Peter Guber,person,4.0,15,95,60,65
+13,Tilman Fertitta,person,10.5,40,80,45,65
+14,Herb Simon,person,15.9,60,55,85,20
+15,Steve Ballmer,person,155.8,5,95,65,55
+16,Mark Walter,person,5.9,20,95,55,35
+17,Robert Pera,person,29.6,65,55,60,45
+18,Arison Family,person,6.2,40,80,80,20
+19,Wes Edens & Haslam Family,person,10.8,40,80,50,40
+20,Marc Lore & Alex Rodriguez,person,7.2,45,75,55,55
+21,Benson Family,person,4.7,60,50,70,35
+22,Madison Square Garden Sports,company,5.0,25,85,30,90
+23,DeVos Family,person,5.1,55,55,85,20
+24,Mat Ishbia,person,9.8,10,95,20,95
+25,Tom Dundon,person,3.0,85,55,45,75
+26,Vivek Ranadivé,person,2.5,50,70,30,90
+27,Holt Family,person,5.0,60,65,90,15
+28,Maple Leaf Sports & Entertainment,company,12.0,55,55,75,25
+29,Ryan Smith,person,1.7,50,60,75,60
+30,Monumental Sports & Entertainment,company,4.0,60,45,75,40
+201,University of Kansas,institution,2.8,45,90,70,30
+202,University of Arkansas,institution,1.9,35,90,55,40
+203,University of Arizona,institution,1.4,50,80,65,30
+204,Brigham Young University,institution,2.0,40,80,70,35
+205,University of Illinois,institution,3.0,55,70,70,25
+206,University of Connecticut,institution,0.6,45,90,75,30
+207,University of Florida,institution,2.5,45,92,70,30
+208,Duke University,institution,12,40,95,70,30
+209,Indiana University,institution,3.5,45,90,55,35
+210,University of Minnesota,institution,5.5,55,65,70,25
+211,University of Nebraska,institution,2.0,55,70,70,25
+212,University of Southern California,institution,8.5,45,85,60,30
+213,"University of California, Los Angeles",institution,4.0,50,85,65,30
+214,University of Washington,institution,5.0,50,75,60,30
+215,Michigan State University,institution,4.5,50,85,80,25
+216,Pennsylvania State University,institution,4.6,55,65,65,25
+217,University of Oregon,institution,1.5,40,85,65,35
+218,The Ohio State University,institution,7.0,50,80,60,30
+219,Purdue University,institution,3.5,55,85,80,25
+220,Rutgers University,institution,2.0,55,75,65,30
+221,University of Wisconsin,institution,3.5,55,75,75,25
+222,University of Maryland,institution,1.6,50,85,60,30
+223,University of Michigan,institution,19.0,40,95,65,30
+224,Northwestern University,institution,14.0,55,65,75,25
+225,University of Iowa,institution,2.8,55,75,70,25

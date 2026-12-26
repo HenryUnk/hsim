@@ -1,0 +1,13 @@
+Hoops Sim
+
+WINDOWS
+1. Unzip Hoops-Sim-Windows.zip and double-click "Hoops Sim.exe".
+2. If Windows says "Windows protected your PC", click "More info", then "Run anyway". It only asks the first time.
+
+MAC
+1. Unzip the Mac zip (Apple chip for newer Macs, Intel for older ones; if unsure, Apple menu > About This Mac).
+2. Drag "Hoops Sim.app" into Applications.
+3. The first time, right-click it and choose Open, then Open again. If it still refuses, go to
+   System Settings > Privacy & Security, scroll down and click "Open Anyway".
+
+Your saves go in a folder called "Hoops Sim Saves" in your home folder.

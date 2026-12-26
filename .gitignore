@@ -1,0 +1,7 @@
+__pycache__/
+saves/
+build/
+dist/
+*.spec
+x/
+x.zip

@@ -1,0 +1,14 @@
+type,label,leagues,maxYears,perTeam,maxExperience,gameLimit,lengthDays,perPlayer,availableFrom,tradeWaitDays,raise,optionDeadline,salary
+rookieScale,Rookie scale,1,4,,,,,,,30,4.5%,Oct 31,
+veteran,Veteran,1,,,,,,,,,,Jun 29,
+minimum,Minimum,1,2,,,,,,,,,,
+twoWay,Two-way,1,2,3,3,50,,,,30,,,
+exhibit10,Exhibit 10,1,1,6,,,,,,,,,
+exhibit9,Exhibit 9,1,1,,,,,,,,,,
+tenDay,10-day,1,,,,,10,2,Jan 5,,,,
+qualifyingOffer,Qualifying offer,1,1,,,,,,,,,,
+gLeague,G League,2,1,,,,,,,,,,45000
+nil,NIL deal,3,1,,,,,,,,,,
+scholarship,Scholarship,3,1,15,,,,,,,,,
+walkOn,Walk-on,3,,,,,,,,,,,
+club,Club contract,4,5,,,,,,,,,,

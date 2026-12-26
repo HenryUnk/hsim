@@ -1,0 +1,147 @@
+teamID,leagueID,teamName,city,locationID,instagramFollowers,teamDirection,abbreviation,retiredNumbers,primaryColor,secondaryColor,conferenceID,divisionID,affiliateID,teamLevel,nilBudget,prestige,fillNations,teamType
+1,1,76ers,,1,5000000,Contending,PHI,"2,3,4,6,10,13,15,24,32,34",#006BB6,#ED174C,1,1,,,,,,senior
+2,1,Thunder,,2,6100000,Contending,OKC,"1,4,10,19,24,32,43",#007AC1,#EF3B24,2,4,,,,,,senior
+3,1,Hawks,,3,2600000,Buying,ATL,"9,21,23,44,55,59",#E03A3E,#C1D32F,1,3,,,,,,senior
+4,1,Celtics,,4,8300000,Contending,BOS,"00,1,2,3,5,6,10,14,15,16,17,18,19,21,22,23,24,25,31,32,33,34,35",#007A33,#BA9653,1,1,,,,,,senior
+5,1,Nets,Brooklyn,5,4600000,Rebuilding,BKN,"3,5,15,23,25,32,52",#000000,#FFFFFF,1,1,,,,,,senior
+6,1,Bulls,,6,9900000,Rebuilding,CHI,"1,4,10,23,33",#CE1141,#000000,1,2,,,,,,senior
+7,1,Hornets,,7,2600000,NoDirection,CHA,"13,30",#00788C,#1D1160,1,3,,,,,,senior
+8,1,Cavaliers,,8,15700000,Contending,CLE,"7,11,22,25,34,42,43",#860038,#FDBB30,1,2,,,,,,senior
+9,1,Mavericks,,9,4600000,selling,DAL,"12,15,22,24,41",#00538C,#002B5E,2,6,,,,,,senior
+10,1,Nuggets,,10,3000000,NoDirection,DEN,"2,12,33,40,44,55",#0E2240,#FEC524,2,4,,,,,,senior
+11,1,Pistons,,11,1800000,Buying,DET,"1,2,3,4,10,11,15,16,21,32,40",#1D42BA,#C8102E,1,2,,,,,,senior
+12,1,Warriors,Golden State,12,32000000,Buying,GSW,"9,13,14,16,17,24,42",#FFC72C,#1D428A,2,5,,,,,,senior
+13,1,Rockets,,13,6000000,Contending,HOU,"11,22,23,24,34,45",#CE1141,#C4CED4,2,6,,,,,,senior
+14,1,Pacers,Indiana,14,3500000,Buying,IND,"30,31,34,35",#002D62,#FDBB30,1,2,,,,,,senior
+15,1,Clippers,,15,5000000,selling,LAC,,#C8102E,#1D428A,2,5,,,,,,senior
+16,1,Lakers,,15,24400000,Contending,LAL,"8,13,16,22,24,25,32,33,34,42,44,52,99",#552583,#FDB927,2,5,,,,,,senior
+17,1,Grizzlies,,16,1900000,Rebuilding,MEM,"9,33,50",#5D76A9,#12173F,2,6,,,,,,senior
+18,1,Heat,,17,7000000,Buying,MIA,"1,3,10,13,23,32,33,40",#98002E,#F9A01B,1,3,,,,,,senior
+19,1,Bucks,,18,5100000,Rebuilding,MIL,"1,2,4,8,10,14,16,32,33",#00471B,#EEE1C6,1,2,,,,,,senior
+20,1,Timberwolves,Minnesota,19,5000000,Contending,MIN,2,#0C2340,#236192,2,4,,,,,,senior
+21,1,Pelicans,,20,2600000,NoDirection,NOP,7,#0C2340,#C8102E,2,6,,,,,,senior
+22,1,Knicks,,5,5700000,Contending,NYK,"10,12,15,19,22,24,33",#006BB6,#F58426,1,1,,,,,,senior
+23,1,Magic,,21,2100000,Buying,ORL,"6,32",#0077C0,#000000,1,3,,,,,,senior
+24,1,Suns,,22,3500000,Buying,PHX,"5,6,7,9,13,24,32,33,34,42,44",#1D1160,#E56020,2,5,,,,,,senior
+25,1,Trail Blazers,,23,3000000,Buying,POR,"1,13,14,15,20,22,30,32,36,45,77",#E03A3E,#000000,2,4,,,,,,senior
+26,1,Kings,,24,2200000,Rebuilding,SAC,"1,2,4,6,11,12,14,16,21,27,44",#5A2D81,#63727A,2,5,,,,,,senior
+27,1,Spurs,,25,6200000,Contending,SAS,"00,6,9,12,13,20,21,32,44,50",#C4CED4,#000000,2,6,,,,,,senior
+28,1,Raptors,,26,4100000,Buying,TOR,15,#CE1141,#000000,1,1,,,,,,senior
+29,1,Jazz,Utah,27,1400000,Buying,UTA,"1,4,7,9,12,14,32,35,53",#002B5C,#F9A01B,2,4,,,,,,senior
+30,1,Wizards,Washington,28,1700000,Buying,WAS,"10,11,25,41,45",#002B5C,#E31837,1,3,,,,,,senior
+101,2,Knicks,Westchester,29,58000,NoDirection,WCK,,#006BB6,#F58426,,,22,,,,,affiliate
+102,2,Celtics,Maine,30,117000,NoDirection,MNE,,#007A33,#BA9653,,,4,,,,,affiliate
+103,2,Lakers,Coachella Valley,33,238000,NoDirection,CVL,,#552583,#FDB927,,,16,,,,,affiliate
+104,2,Warriors,Santa Cruz,31,167000,NoDirection,SCW,,#1D428A,#FFC72C,,,12,,,,,affiliate
+105,2,Spurs,Austin,32,105800,NoDirection,AUS,,#C4CED4,#000000,,,27,,,,,affiliate
+106,2,Skyhawks,College Park,3,33000,NoDirection,CPS,,#E03A3E,#C1D32F,,,3,,,,,affiliate
+107,2,Nets,Long Island,5,30000,NoDirection,LIN,,#000000,#FFFFFF,,,5,,,,,affiliate
+108,2,Swarm,Greensboro,34,45000,NoDirection,GBO,,#00788C,#1D1160,,,7,,,,,affiliate
+109,2,Bulls,Windy City,6,76000,NoDirection,WCB,,#CE1141,#000000,,,6,,,,,affiliate
+110,2,Charge,Cleveland,8,49000,NoDirection,CLC,,#860038,#FDBB30,,,8,,,,,affiliate
+111,2,Legends,Texas,9,36000,NoDirection,TEX,,#00538C,#002B5E,,,9,,,,,affiliate
+112,2,Gold,Grand Rapids,35,39000,NoDirection,GRG,,#0E2240,#FEC524,,,10,,,,,affiliate
+113,2,Cruise,Motor City,11,29000,NoDirection,MCC,,#1D42BA,#C8102E,,,11,,,,,affiliate
+114,2,Vipers,Rio Grande Valley,36,37000,NoDirection,RGV,,#CE1141,#C4CED4,,,13,,,,,affiliate
+115,2,Boom,Noblesville,14,40000,NoDirection,NOB,,#002D62,#FDBB30,,,14,,,,,affiliate
+116,2,Clippers,San Diego,37,16000,NoDirection,SDC,,#C8102E,#1D428A,,,15,,,,,affiliate
+117,2,Hustle,Memphis,16,39000,NoDirection,MHU,,#5D76A9,#12173F,,,17,,,,,affiliate
+118,2,Skyforce,Sioux Falls,38,31000,NoDirection,SXF,,#98002E,#F9A01B,,,18,,,,,affiliate
+119,2,Herd,Wisconsin,39,59000,NoDirection,WIS,,#00471B,#EEE1C6,,,19,,,,,affiliate
+120,2,Wolves,Iowa,40,44000,NoDirection,IAW,,#0C2340,#236192,,,20,,,,,affiliate
+121,2,Squadron,Laketown,20,21000,NoDirection,LKT,,#0C2340,#C8102E,,,21,,,,,affiliate
+122,2,Blue,Oklahoma City,2,68000,NoDirection,OKB,,#007AC1,#EF3B24,,,2,,,,,affiliate
+123,2,Magic,Osceola,21,38000,NoDirection,OSC,,#0077C0,#000000,,,23,,,,,affiliate
+124,2,Blue Coats,Delaware,42,48000,NoDirection,DEL,,#006BB6,#ED174C,,,1,,,,,affiliate
+125,2,Suns,Valley,22,17000,NoDirection,VAL,,#1D1160,#E56020,,,24,,,,,affiliate
+126,2,Remix,Rip City,23,23000,NoDirection,RCR,,#E03A3E,#000000,,,25,,,,,affiliate
+127,2,Kings,Stockton,43,51000,NoDirection,STO,,#5A2D81,#63727A,,,26,,,,,affiliate
+128,2,905,Raptors,26,90000,NoDirection,905,,#CE1141,#000000,,,28,,,,,affiliate
+129,2,Stars,Salt Lake City,27,28000,NoDirection,SLC,,#002B5C,#F9A01B,,,29,,,,,affiliate
+130,2,Go-Go,Capital City,28,24000,NoDirection,CCG,,#002B5C,#E31837,,,30,,,,,affiliate
+131,2,Capitanes,Mexico City,44,136000,NoDirection,MXC,,#E4002B,#000000,,,,,,,,affiliate
+201,3,Jayhawks,Kansas,45,,NoDirection,KU,,#0051BA,#E8000D,3,,,58,15000000,95,,senior
+202,3,Razorbacks,Arkansas,46,,NoDirection,ARK,,#9D2235,#FFFFFF,4,,,58,14000000,85,,senior
+203,3,Wildcats,Arizona,47,,NoDirection,ARIZ,,#CC0033,#0C234B,3,,,58,11000000,88,,senior
+204,3,Cougars,BYU,48,,NoDirection,BYU,,#002E5D,#FFFFFF,3,,,56,12000000,72,,senior
+205,3,Fighting Illini,Illinois,49,,NoDirection,ILL,,#E84A27,#13294B,5,,,60,9000000,78,,senior
+206,3,Huskies,UConn,50,,NoDirection,CONN,,#000E2F,#FFFFFF,6,,,60,11000000,92,,senior
+207,3,Gators,Florida,51,,NoDirection,FLA,,#0021A5,#FA4616,4,,,60,12500000,90,,senior
+208,3,Blue Devils,Duke,52,,NoDirection,DUKE,,#003087,#FFFFFF,7,,,60,18000000,97,,senior
+209,3,Hoosiers,Indiana,53,,NoDirection,IU,,#990000,#EEEDEB,5,,,60,12000000,85,,senior
+210,3,Golden Gophers,Minnesota,19,,NoDirection,MINN,,#7A0019,#FFCC33,5,,,60,5000000,60,,senior
+211,3,Cornhuskers,Nebraska,54,,NoDirection,NEB,,#E41C38,#FDF2D9,5,,,60,6000000,62,,senior
+212,3,Trojans,USC,15,,NoDirection,USC,,#990000,#FFC72C,5,,,60,10000000,72,,senior
+213,3,Bruins,UCLA,15,,NoDirection,UCLA,,#2D68C4,#F2A900,5,,,60,10000000,85,,senior
+214,3,Huskies,Washington,55,,NoDirection,WASH,,#4B2E83,#B7A57A,5,,,60,7000000,58,,senior
+215,3,Spartans,Michigan State,56,,NoDirection,MSU,,#18453B,#FFFFFF,5,,,60,9000000,90,,senior
+216,3,Nittany Lions,Penn State,57,,NoDirection,PSU,,#041E42,#FFFFFF,5,,,60,5000000,55,,senior
+217,3,Ducks,Oregon,58,,NoDirection,ORE,,#154733,#FEE123,5,,,60,9000000,75,,senior
+218,3,Buckeyes,Ohio State,59,,NoDirection,OSU,,#BB0000,#666666,5,,,60,10000000,75,,senior
+219,3,Boilermakers,Purdue,60,,NoDirection,PUR,,#CEB888,#000000,5,,,60,9000000,86,,senior
+220,3,Scarlet Knights,Rutgers,5,,NoDirection,RUTG,,#CC0033,#5F6A72,5,,,60,6000000,55,,senior
+221,3,Badgers,Wisconsin,61,,NoDirection,WISC,,#C5050C,#FFFFFF,5,,,60,7000000,74,,senior
+222,3,Terrapins,Maryland,28,,NoDirection,MD,,#E03A3E,#FFD520,5,,,60,9000000,74,,senior
+223,3,Wolverines,Michigan,62,,NoDirection,MICH,,#00274C,#FFCB05,5,,,60,12000000,88,,senior
+224,3,Wildcats,Northwestern,6,,NoDirection,NW,,#4E2A84,#FFFFFF,5,,,60,4000000,50,,senior
+225,3,Hawkeyes,Iowa,63,,NoDirection,IOWA,,#FFCD00,#000000,5,,,60,6000000,62,,senior
+226,3,Eagles,Boston College,4,,NoDirection,BC,,#98002E,#BC9B6A,7,,,60,4000000,45,,senior
+227,3,Golden Bears,California,12,,NoDirection,CAL,,#003262,#FDB515,7,,,60,5000000,50,,senior
+228,3,Tigers,Clemson,64,,NoDirection,CLEM,,#F56600,#522D80,7,,,60,7000000,65,,senior
+229,3,Seminoles,Florida State,65,,NoDirection,FSU,,#782F40,#CEB888,7,,,60,7000000,68,,senior
+230,3,Yellow Jackets,Georgia Tech,3,,NoDirection,GT,,#B3A369,#003057,7,,,60,5000000,52,,senior
+231,3,Cardinals,Louisville,66,,NoDirection,LOU,,#AD0000,#000000,7,,,60,13000000,85,,senior
+232,3,Hurricanes,Miami,17,,NoDirection,UMIA,,#F47321,#005030,7,,,60,8000000,65,,senior
+233,3,Wolfpack,NC State,68,,NoDirection,NCSU,,#CC0000,#000000,7,,,60,8000000,68,,senior
+234,3,Tar Heels,North Carolina,52,,NoDirection,UNC,,#7BAFD4,#13294B,7,,,60,15000000,95,,senior
+235,3,Fighting Irish,Notre Dame,67,,NoDirection,ND,,#0C2340,#C99700,7,,,60,7000000,62,,senior
+236,3,Panthers,Pittsburgh,69,,NoDirection,PITT,,#003594,#FFB81C,7,,,60,6000000,55,,senior
+237,3,Mustangs,SMU,9,,NoDirection,SMU,,#0033A0,#C8102E,7,,,60,9000000,55,,senior
+238,3,Cardinal,Stanford,12,,NoDirection,STAN,,#8C1515,#FFFFFF,7,,,60,5000000,55,,senior
+239,3,Orange,Syracuse,70,,NoDirection,SYR,,#F76900,#000E54,7,,,60,8000000,75,,senior
+240,3,Cavaliers,Virginia,71,,NoDirection,UVA,,#232D4B,#F84C1E,7,,,60,9000000,80,,senior
+241,3,Hokies,Virginia Tech,72,,NoDirection,VT,,#630031,#CF4420,7,,,60,6000000,58,,senior
+242,3,Demon Deacons,Wake Forest,73,,NoDirection,WAKE,,#9E7E38,#000000,7,,,60,6000000,55,,senior
+243,3,Crimson Tide,Alabama,75,,NoDirection,BAMA,,#9E1B32,#FFFFFF,4,,,60,12000000,82,,senior
+244,3,Tigers,Auburn,76,,NoDirection,AUB,,#0C2340,#E87722,4,,,60,11000000,82,,senior
+245,3,Bulldogs,Georgia,77,,NoDirection,UGA,,#BA0C2F,#000000,4,,,60,7000000,55,,senior
+246,3,Wildcats,Kentucky,78,,NoDirection,UK,,#0033A0,#FFFFFF,4,,,60,20000000,97,,senior
+247,3,Tigers,LSU,79,,NoDirection,LSU,,#461D7C,#FDD023,4,,,60,9000000,62,,senior
+248,3,Rebels,Ole Miss,80,,NoDirection,MISS,,#CE1126,#14213D,4,,,60,8000000,60,,senior
+249,3,Bulldogs,Mississippi State,81,,NoDirection,MSST,,#660000,#FFFFFF,4,,,60,6000000,58,,senior
+250,3,Tigers,Missouri,82,,NoDirection,MIZ,,#F1B82D,#000000,4,,,60,8000000,60,,senior
+251,3,Sooners,Oklahoma,2,,NoDirection,OU,,#841617,#FDF9D8,4,,,60,7000000,58,,senior
+252,3,Gamecocks,South Carolina,83,,NoDirection,SC,,#73000A,#000000,4,,,60,6000000,55,,senior
+253,3,Volunteers,Tennessee,84,,NoDirection,TENN,,#FF8200,#FFFFFF,4,,,60,12000000,85,,senior
+254,3,Longhorns,Texas,32,,NoDirection,UT,,#BF5700,#FFFFFF,4,,,60,14000000,75,,senior
+255,3,Aggies,Texas A&M,85,,NoDirection,TAMU,,#500000,#FFFFFF,4,,,60,10000000,70,,senior
+256,3,Commodores,Vanderbilt,74,,NoDirection,VAN,,#866D4B,#000000,4,,,60,6000000,55,,senior
+257,3,Pirates,Seton Hall,5,,NoDirection,SHU,,#004488,#A2AAAD,6,,,60,6000000,60,,senior
+258,3,Red Storm,St. John's,5,,NoDirection,SJU,,#BA0C2F,#FFFFFF,6,,,60,14000000,82,,senior
+259,3,Blue Demons,DePaul,6,,NoDirection,DEP,,#005EB8,#E4002B,6,,,60,5000000,40,,senior
+260,3,Bluejays,Creighton,86,,NoDirection,CREI,,#005CA9,#FFFFFF,6,,,60,8000000,75,,senior
+261,3,Hoyas,Georgetown,28,,NoDirection,GTWN,,#041E42,#8D817B,6,,,60,6000000,62,,senior
+262,3,Musketeers,Xavier,87,,NoDirection,XAV,,#0C2340,#9EA2A2,6,,,60,7000000,70,,senior
+263,3,Bulldogs,Butler,14,,NoDirection,BUT,,#13294B,#FFFFFF,6,,,60,6000000,62,,senior
+264,3,Friars,Providence,88,,NoDirection,PROV,,#000000,#A2AAAD,6,,,60,7000000,62,,senior
+265,3,Wildcats,Villanova,1,,NoDirection,VILL,,#00205B,#13B5EA,6,,,60,8000000,80,,senior
+266,3,Golden Eagles,Marquette,18,,NoDirection,MARQ,,#003366,#FFCC00,6,,,60,7000000,72,,senior
+267,3,Cougars,Houston,13,,NoDirection,UH,,#C8102E,#FFFFFF,3,,,58,12000000,88,,senior
+268,3,Horned Frogs,TCU,9,,NoDirection,TCU,,#4D1979,#A3A9AC,3,,,58,6000000,55,,senior
+269,3,Bearcats,Cincinnati,87,,NoDirection,CIN,,#E00122,#000000,3,,,58,6000000,60,,senior
+270,3,Red Raiders,Texas Tech,89,,NoDirection,TTU,,#CC0000,#000000,3,,,58,10000000,75,,senior
+271,3,Cowboys,Oklahoma State,90,,NoDirection,OKST,,#FF7300,#000000,3,,,58,5000000,50,,senior
+272,3,Sun Devils,Arizona State,22,,NoDirection,ASU,,#8C1D40,#FFC627,3,,,58,6000000,52,,senior
+273,3,Mountaineers,West Virginia,91,,NoDirection,WVU,,#002855,#EAAA00,3,,,58,6000000,58,,senior
+274,3,Bears,Baylor,92,,NoDirection,BAY,,#154734,#FFB81C,3,,,58,9000000,78,,senior
+275,3,Knights,UCF,21,,NoDirection,UCF,,#000000,#BA9B37,3,,,58,5000000,48,,senior
+276,3,Cyclones,Iowa State,93,,NoDirection,ISU,,#C8102E,#F1BE48,3,,,58,8000000,75,,senior
+277,3,Utes,Utah,27,,NoDirection,UTAH,,#CC0000,#FFFFFF,3,,,58,5000000,52,,senior
+278,3,Buffaloes,Colorado,10,,NoDirection,COLO,,#CFB87C,#000000,3,,,58,5000000,50,,senior
+279,3,Wildcats,Kansas State,94,,NoDirection,KSU,,#512888,#D1D1D1,3,,,58,7000000,58,,senior
+280,4,,Baskonia,95,300000,NoDirection,BKN,"4,5,8,9,21",#031F47,#C8102E,,,,,,,,senior
+281,5,,Nanterre 92,96,60000,NoDirection,NAN,,#00843D,#FFFFFF,,,,,,,,senior
+282,5,,Élan Chalon,97,40000,NoDirection,CHA,,#C8102E,#FFFFFF,,,,,,,,senior
+283,6,,Trento,98,50000,NoDirection,TRE,,#1F1F1F,#FFFFFF,,,,,,,,senior
+284,7,,Cedevita Olimpija,99,80000,NoDirection,OLI,,#009639,#F58220,,,,,,,,senior
+285,8,Phoenix,South East Melbourne,100,150000,NoDirection,SEM,,#E4002B,#000000,,,,,,,,senior

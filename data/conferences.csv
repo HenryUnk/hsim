@@ -1,0 +1,8 @@
+conferenceID,leagueID,name,fullName,order,playoffTeams,conferenceGames,conferenceStart,tourneyName,tourneyTeams,tourneyFormat,tourneyStart,tourneySite
+1,1,East,Eastern Conference,1,8,,,,,,,
+2,1,West,Western Conference,2,8,,,,,,,
+3,3,Big 12,Big 12 Conference,1,,20,Dec 30,Big 12 Tournament,16,"8,4,4",Mar 9,"T-Mobile Center, Kansas City"
+4,3,SEC,Southeastern Conference,2,,18,Jan 3,SEC Tournament,16,"8,4,4",Mar 10,"Bridgestone Arena, Nashville"
+5,3,Big Ten,Big Ten Conference,3,,20,Dec 30,Big Ten Tournament,15,"6,5,4",Mar 10,"Gainbridge Fieldhouse, Indianapolis"
+6,3,Big East,Big East Conference,4,,20,Dec 16,Big East Tournament,11,"6,5",Mar 10,"Madison Square Garden, New York"
+7,3,ACC,Atlantic Coast Conference,5,,20,Dec 30,ACC Tournament,15,"6,5,4",Mar 9,"Greensboro Coliseum, Greensboro"

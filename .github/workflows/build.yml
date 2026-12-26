@@ -1,0 +1,38 @@
+# Builds the game for Windows and Mac every time you push to GitHub.
+# Get the files from the Actions tab: open the latest run, then download from "Artifacts" at the bottom.
+name: Build the game
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Hoops-Sim-Windows
+          - os: macos-latest
+            name: Hoops-Sim-Mac-AppleChip
+          - os: macos-15-intel
+            name: Hoops-Sim-Mac-Intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pygame pyinstaller
+      - run: python build_app.py
+      - name: Zip the Mac app
+        if: runner.os == 'macOS'
+        run: cd dist && ditto -c -k --keepParent "Hoops Sim.app" "../${{ matrix.name }}.zip"
+      - name: Zip the Windows exe
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path "dist/Hoops Sim.exe" -DestinationPath "${{ matrix.name }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}.zip

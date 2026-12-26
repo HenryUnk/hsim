@@ -1,0 +1,12 @@
+leagues,kind,level,strength,text,check,target,weight,minAmbition,maxWorth,minFrugal
+3,main,0,0,Finish in the top half of the conference,confRank,half,,,,
+3,main,1,62,Make the NCAA Tournament,alive,68,,,,
+3,main,2,64,Win a tournament game,alive,32,,,,
+3,main,3,66,Reach the Sweet 16,alive,16,,,,
+3,main,4,67.5,Reach the Elite Eight,alive,8,,,,
+3,main,5,69,Reach the Final Four,alive,4,,,,
+3,main,6,71,Win the national title,alive,1,,,,
+3,budget,,,Stay within the {budget} NIL budget,budget,,6,,1.5,
+3,budget,,,Stay within the {budget} NIL budget,budget,,6,,,55
+3,talent,,,Send a player to the NBA Draft,drafted,1,5,,,
+3,talent,,,Have a first-round pick,firstRound,1,6,75,,

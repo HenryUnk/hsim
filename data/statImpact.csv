@@ -1,0 +1,44 @@
+Stat,3P%,Mid%,Close%,Layup%,Fade%,Hook%,Dunk%,FT%,3PA,MidA,CloseA,LayupA,FadeA,HookA,DunkA,FTA,Assists,Turnovers,Opp shot %,Steals,Blocks,Fouls committed,Opp turnovers,Off reb,Def reb,Minutes,Teammate scoring,In-game confidence,PostLayup%,PostDunk%,BigLayupA,PutbackA,Putback%,Opp jumper %,Opp rim %,Notes
+threeShooting,++,,,,,,,,++,,,,,,,,,,,,,,,,,,+,,,,,,,,,Added: shooters create spacing for teammates
+midrangeShooting,,++,,,++,,,,,++,,,+,,,,,,,,,,,,,,,,,,,,,,,
+closeShooting,,,++,,,++,,,,,++,,,+,,,,,,,,,,,,,,,,,,,+,,,Floaters and close shots
+layup,,,,++,,+,,,,,,++,,,,,,,,,,,,,,,,,++,,++,,+,,,
+postUpFinesse,,,+,,+,+,,,,,+,,+,+,,,,,,,,,,,,,,,,,,,,,,
+postUpPower,,,,,,+,,,,,,,,+,,+,,,,,,,,,,,,,+,,+,,,,,Added: power post moves draw fouls
+shootingOffDribble,+,+,,,+,,,,+,+,,,+,,,,,,,,,,,,,,,,,,,,,,,Pull-up shots only (catch-and-shoot uses offBallOffense)
+dunkAbility,,,,,,,++,,,,,,,,++,,,,,,,,,,,,,,,++,,,+,,,
+freeThrow,,,,,,,,++,,,,,,,,,,,,,,,,,,,,,,,,,,,,"Per game swings about +/-10, season average lands near the rating"
+ballHandling,+,+,+,+,,,,,,,,,,,,,+,-,,,,,,,,,,,,,,,,,,
+courtVision,,,,,,,,,,,,,,,,,++,-,,,,,,,,,+,,,,,,,,,"Added: fewer turnovers, finds open teammates"
+passAbility,,,,,,,,,,,,,,,,,++,-,,,,,,,,,,,,,,,,,,"Turnovers come from touches, so high-assist players still turn it over more in total but at a better rate"
+onBallDefense,,,,,,,,,,,,,,,,,,,-,+,,-,,,,,,,,,,,,--,,Added: fewer fouls
+offBallDefense,,,,,,,,,,,,,,,,,,,-,+,,,+,,,,,,,,,,,-,--,Added: forces turnovers
+stealAbility,,,,,,,,,,,,,,,,,,,,++,,,+,,,,,,,,,,,-,,
+blockAbility,,,,,,,,,,,,,,,,,,,-,,++,+,,,,,,,,,,,,,--,"Added: alters shots, reaching causes fouls"
+speed,+,+,+,+,,,+,,,,,+,,,+,,,,-,+,,,,,,,,,,,,,,--,,Added: gets to the rim more. Fast offenses later
+acceleration,+,+,+,+,,,+,,,,,+,,,+,,,,-,+,,,,,,,,,,,,,,--,,Same as speed
+verticalJump,,,,+,,,+,,,,,,,,+,,,,,,+,,,+,+,,,,,+,,+,+,,-,Added: rebounds
+shiftiness,+,+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+strength,,,,+,,+,,,,,,,,,,+,,,-,,,,,+,+,,,,+,+,+,+,+,,-,"Added: and-ones, boxing out"
+injuryResistance,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"Injury chance, later"
+hustle,,,,,,,,,,,,,,,,,,,,+,,,+,+,+,,,,,,,,,-,,
+leadership,,,,,,,,,,,,,,,,,,,,,,,,,,,,+,,,,,,,,Off court. Added: lifts teammates' in-game confidence
+teamWork,,,,,,,,,,,,,,,,,+,,,,,,,,,,+,,,,,,,,,Off court. Added: lineup chemistry
+aggressiveness,,,,,,,,,,,,,,,,+,,,,,,,,,,,,,,,,+,,,,"How much he looks for his own shot: shot volume (usage), attacks the rim, draws fouls"
+passion,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Off court
+defensePositioning,,,,,,,,,,,,,,,,,,,-,+,+,-,,,+,,,,,,,,,-,-,"Added: fewer fouls, rebounds"
+basketballIQ,+,+,+,+,+,+,,,,,,,,,,,+,-,-,,,-,,,,,,,+,,,,,-,-,"Better shot selection lifts every %. Fewer dumb fouls, better help defense"
+playDiscipline,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"Coaching stuff, later"
+dedication,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Off court (development)
+focus,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Off court
+fame,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Off court
+foulDrawing,,,,,,,,,,,,,,,,++,,,,,,,,,,,,,,,,,,,,
+reboundIQ,,,,,,,,,,,,,,,,,,,,,,,,++,++,,,,,,,+,+,,,
+reboundHustle,,,,,,,,,,,,,,,,,,,,,,,,++,++,,,,,,,+,,,,
+confidence,+,+,+,+,+,+,,,,,,,,,,,,,,,,,,,,,,++,+,,,,,,,Rating also sets how hard misses hurt in-game confidence
+screenSetting,,,,,,,,,,,,,,,,,,,,,,,,,,,++,,,,,,,,,
+offBallOffense,+,+,+,+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Catch-and-shoot and cuts
+stamina,,,,,,,,,,,,,,,,,,,,,,,,,,++,,,,,,,,,,Fatigue lowers everything while on court
+height,+,+,+,+,+,++,+,,,,,,,,+,+,+,+,-,-,++,,,++,++,,,,+,+,,+,++,,--,"Mostly a matchup: difference vs. the player guarding you. Slight - on defense vs smaller, quicker players"
+wingspan,,,+,+,,,,,,,,,,,,,,,-,+,+,,,+,+,,,,+,,,,+,-,-,Added
+weight,,,,,,,,,,,,,,,,,,,-,,,,,+,+,,+,,,,,,,,-,"Post play, boxing out, screens"
