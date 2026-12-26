@@ -1,5 +1,4 @@
-# Builds the game for Windows and Mac every time you push to GitHub, then puts the downloads on the repo's
-# Releases page (right side of the repo's main page, "Latest build").
+# Every push: builds the website (henryunk.github.io/hsim) and the Windows/Mac downloads (Releases page).
 name: Build the game
 
 on:
@@ -8,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   build:
@@ -19,8 +20,6 @@ jobs:
             name: Hoops-Sim-Windows
           - os: macos-latest
             name: Hoops-Sim-Mac-AppleChip
-          - os: macos-15-intel
-            name: Hoops-Sim-Mac-Intel
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -55,13 +54,18 @@ jobs:
           cd ../stage && python -m pygbag --build hsim
           mkdir -p "$GITHUB_WORKSPACE/site" && cp -r hsim/build/web/. "$GITHUB_WORKSPACE/site/"
           ls -la "$GITHUB_WORKSPACE/site"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: web
           path: site
+      - name: Put it on the website (henryunk.github.io/hsim)
+        id: deploy
+        uses: actions/deploy-pages@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
 
   release:
-    needs: [build, web]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,5 +79,4 @@ jobs:
         run: |
           ls -la out
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest build" --notes "Download the zip for your computer, unzip it, and double-click Hoops Sim. See HOW.TO.PLAY.txt for the one-time security prompt."
-          (cd out && zip -r ../Hoops-Sim-Web.zip index.html favicon.png hsim.apk 2>/dev/null; true)
-          gh release upload latest out/Hoops-Sim-*.zip Hoops-Sim-Web.zip "HOW TO PLAY.txt" --clobber
+          gh release upload latest out/Hoops-Sim-*.zip "HOW TO PLAY.txt" --clobber
