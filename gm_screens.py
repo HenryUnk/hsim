@@ -4,7 +4,7 @@ Part of the Game class (hoops_game.py), split out by area. Methods are used thro
 
 from game_common import *
 from gm_olympics import NATIONS, NATION_BY_TID, is_nation, comp_name, comp_short, comp_callup
-from gm_save import list_saves
+from gm_save import list_saves, WEB
 import gm_faces as F
 
 RULE_MODULES.append(sys.modules[__name__])   # league rules update this file's calendar too
@@ -1313,7 +1313,7 @@ class ScreensMixin:
             msg = (f"Rookie extension deadline {dl.strftime('%b')} {dl.day}: {', '.join(p.name for p in due)}. "
                    "Offer one on his player page, or he's a free agent next summer.")
         # summer events get a button next to the month arrows while they're on
-        extra = [("Save", self.save_game)]       # the whole league as sheet tabs (saves/), see gm_save
+        extra = [] if WEB else [("Save", self.save_game)]       # the whole league as sheet tabs (saves/), see gm_save; none in the browser
         if self.olympics() and self.__dict__.get("national") is not None:   # club saves: Standings / Stats only
             extra.append((comp_short(self.event_comp()), self.open_olympics))
         if self.summer():

@@ -351,9 +351,12 @@ def _write(path, cols, rows):
             w.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in cols})
 
 
+WEB = sys.platform == "emscripten"     # the browser version (main.py): no saves
+
+
 def list_saves():
     """Save folders, newest first."""
-    if not os.path.isdir(SAVES):
+    if WEB or not os.path.isdir(SAVES):
         return []
     out = [d for d in os.listdir(SAVES) if os.path.isfile(os.path.join(SAVES, d, "gameState.csv"))]
     return sorted(out, key=lambda d: os.path.getmtime(os.path.join(SAVES, d)), reverse=True)
