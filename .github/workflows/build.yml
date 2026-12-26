@@ -1,10 +1,13 @@
-# Builds the game for Windows and Mac every time you push to GitHub.
-# Get the files from the Actions tab: open the latest run, then download from "Artifacts" at the bottom.
+# Builds the game for Windows and Mac every time you push to GitHub, then puts the downloads on the repo's
+# Releases page (right side of the repo's main page, "Latest build").
 name: Build the game
 
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -28,7 +31,7 @@ jobs:
       - run: python build_app.py
       - name: Zip the Mac app
         if: runner.os == 'macOS'
-        run: cd dist && ditto -c -k --keepParent "Hoops Sim.app" "../${{ matrix.name }}.zip"
+        run: cd dist && ditto -c -k --sequesterRsrc --keepParent "Hoops Sim.app" "../${{ matrix.name }}.zip"
       - name: Zip the Windows exe
         if: runner.os == 'Windows'
         run: Compress-Archive -Path "dist/Hoops Sim.exe" -DestinationPath "${{ matrix.name }}.zip"
@@ -36,3 +39,20 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}.zip
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Put the downloads on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest build" --notes "Download the zip for your computer, unzip it, and double-click Hoops Sim. See HOW.TO.PLAY.txt for the one-time security prompt."
+          gh release upload latest out/*.zip "HOW TO PLAY.txt" --clobber
