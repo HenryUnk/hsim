@@ -25,15 +25,16 @@ class PeopleMixin:
 
     def load_dead_money(self):
         """Players waived before the save (players tab: waivedBy, deadMoney): what their old team still owes
-        this season stays on its books."""
+        this season stays on its books. Several seasons: "this year / next year / ..." (e.g. 15,200,000 / 16,400,000)."""
         for p in self.league.players:
             try:
                 tid = int(float(p.info.get("waivedBy") or 0))
-                owed = float((p.info.get("deadMoney") or "0").replace(",", ""))
+                owed = [float(x.replace(",", "").strip() or 0) for x in (p.info.get("deadMoney") or "0").split("/")]
             except ValueError:
                 continue
-            if tid in self.teams and owed > 0:
-                self.waived.setdefault(tid, []).append((p.name, {self.season_index(): owed}))
+            years = {self.season_index() + i: v for i, v in enumerate(owed) if v > 0}
+            if tid in self.teams and years:
+                self.waived.setdefault(tid, []).append((p.name, years))
 
     # ----- suspensions (players tab: suspension = why, suspensionGames = games left to serve) -----
     def suspension_left(self, p):
