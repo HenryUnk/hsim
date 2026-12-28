@@ -112,17 +112,18 @@ SHOOTING = {
 }
 JUMP_SHOTS = {"threeShooting", "midrangeShooting", "freeThrow", "shootingOffDribble"}
 
-# Work ethic out of 99. Jump shots lean on confidence more (you have to keep shooting them).
-ETHIC_WEIGHTS = dict(dedication=0.50, focus=0.25, passion=0.20, confidence=0.05)
-JUMP_SHOT_WEIGHTS = dict(dedication=0.40, focus=0.20, passion=0.15, confidence=0.25)
+# Work ethic out of 99: dedication, focus, passion and discipline, an even split. Jump shots also lean on
+# confidence (you have to keep shooting them).
+ETHIC_WEIGHTS = dict(dedication=0.25, focus=0.25, passion=0.25, playDiscipline=0.25)
+JUMP_SHOT_WEIGHTS = dict(dedication=0.1875, focus=0.1875, passion=0.1875, playDiscipline=0.1875, confidence=0.25)
 
 # Mentality is the biggest thing in how good a player becomes: a focused gym rat who loves the game
 # grows far faster (and holds his game longer) than a guy who coasts and goes out. Measured against
-# the league (the sheet's work ethic averages about 78, spread about 5.5), so it's a wide range:
+# the league (the sheet's work ethic averages about 76, spread about 5.4), so it's a wide range:
 # bottom of the league ~0.3x, average 1x, the most driven ~1.9x.
 MENTALITY = dict(
-    avg=78.0,
-    spread=5.5,
+    avg=76.0,
+    spread=5.4,
     per_spread=0.45,       # each spread above/below average: +/- 0.45x growth
     low=0.3,
     high=1.9,

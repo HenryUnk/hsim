@@ -19,6 +19,7 @@ import sys
 
 import game_sim as sim
 from development import Development
+import development as D
 
 HERE = __file__.rsplit("/", 1)[0] if "/" in __file__ else "."
 SEASON_DAYS = 260          # opening night to the end of the playoffs, roughly
@@ -93,7 +94,7 @@ def main(years=8, out=None, seed=7):
         rows.append(dict(player=p.name, team=sim.TEAM_NAMES.get(p.team, p.team), age=round(h[0][0], 1),
                          overall=round(h[0][1], 1), potential=round(h[peak_i][1], 1),
                          peak_age=round(h[peak_i][0]), in_5_years=round(h[min(5, len(h) - 1)][1], 1),
-                         work_ethic=round(sum(p.s(k) * w for k, w in dict(dedication=0.5, focus=0.25, passion=0.25).items()), 1)))
+                         work_ethic=round(D.work_ethic(p), 1)))
     rows.sort(key=lambda r: -r["potential"])
     if out:
         with open(out, "w", newline="", encoding="utf-8") as f:
