@@ -1,5 +1,5 @@
 """Team screen, Dynamics view: the locker room. Who each young guy's vet is, what he's picked up from him this season,
-and who hangs out with who (friend groups). The rules are in locker.py."""
+and who is in which friend group. The rules are in locker.py."""
 from game_common import *
 import locker as LK
 
@@ -97,7 +97,7 @@ class DynamicsMixin:
         ly = card.bottom - 34
         T = LK.types()
         tcol = lambda t: hex_color(T[t]["color"])
-        legend = [("vet -> kid", color, "arrow"), ("hangs out", GROUP_COLORS[0], "faint")]
+        legend = [("vet -> kid", color, "arrow"), ("friend group", GROUP_COLORS[0], "faint")]
         legend += [(T[t]["name"].lower(), tcol(t), "dash" if T[t]["onCourt"] < 0 else "line")
                    for t in sorted({t for _, _, t in room["links"]}) if not T[t]["mentor"]]
         legend += [("kid", KID_BG, "dot"), ("vet", color, "dot")]
@@ -289,7 +289,7 @@ class DynamicsMixin:
             y += 10
             pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
             y += 14
-        text(s, "HANGS OUT", x, y, 14, SOFT, bold=True)
+        text(s, "FRIEND GROUPS", x, y, 14, SOFT, bold=True)
         y += 26
         if not room["groups"]:
             text(s, "Nobody yet.", x, y, 14, SOFT)

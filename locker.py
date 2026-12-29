@@ -16,7 +16,7 @@ whenever they're teammates, even past the youngest 25%; an enemy is never a vet)
 sum of its pairs' onCourt, capped at +/- court_cap; each point is court_make on make % for his team's shots and
 against the other team's (both ends), and court_tov fewer turnovers.
 
-Hangs out with (auto, no effect): teammates within friend_age years of each other whose mentals (FRIEND_STATS) are close (average gap at most
+Friend groups (auto, no effect): teammates within friend_age years of each other whose mentals (FRIEND_STATS) are close (average gap at most
 friend_gap). Friends of friends make a friend group. Friends are just for show for now."""
 import csv
 import math
