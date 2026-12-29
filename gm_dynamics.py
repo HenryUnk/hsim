@@ -10,28 +10,31 @@ KID_BG = hex_color("FFF4D6")
 class DynamicsMixin:
     # ----- rules -----
     def locker_cutoffs(self):
-        """{leagueID: age at or under which a player is one of that league's kids}, once a day."""
+        """{leagueID: (kid age cutoff, vet years cutoff)}: youngest 25% and most experienced 25%, once a day."""
         got = self.__dict__.get("_lk_cut")
         if got and got[0] == self.today:
             return got[1]
-        ages = {}
+        ages, years = {}, {}
         for p in self.league.players:
             if p.team is None or p.info.get("retired") or C.is_free_agent(p, self.teams):
                 continue
             lid = sim.team_league(p.team)
             if lid is not None:
                 ages.setdefault(lid, []).append(self.exact_age(p))
-        cut = {lid: LK.young_cutoff(a) for lid, a in ages.items()}
+                years.setdefault(lid, []).append(self.experience(p, lid))
+        cut = {lid: (LK.young_cutoff(ages[lid]), LK.vet_cutoff(years[lid])) for lid in ages}
         self._lk_cut = (self.today, cut)
         return cut
 
     def locker_room(self, tid):
-        """dict(kids={pid}, vet={kid pid: vet}, years={pid: years in the league}, pairs=[(a, b)], groups=[[p]])."""
+        """dict(kids={pid}, league_vets={pid}, vets={kid pid: [(vet, w)]}, vet={kid pid: first vet}, years, links,
+        pairs (friends in groups), groups=[[p]], kid_cut, vet_cut)."""
         lid = sim.team_league(tid)
         roster = [p for p in self.league.team(tid) if not p.info.get("retired")]
         years = {p.id: self.experience(p, lid) for p in roster}
-        cut = self.locker_cutoffs().get(lid)
-        kids = {p.id for p in roster if cut is not None and (self.exact_age(p) or 99) <= cut}
+        kid_cut, vet_cut = self.locker_cutoffs().get(lid, (None, None))
+        kids = {p.id for p in roster if kid_cut is not None and (self.exact_age(p) or 99) <= kid_cut}
+        league_vets = {p.id for p in roster if vet_cut is not None and years[p.id] >= vet_cut and p.id not in kids}
         rel = LK.league_relations(self.league)
         types = LK.types()
         mentees = {p.id for p in roster for q in roster
@@ -39,17 +42,28 @@ class DynamicsMixin:
         vets, vet = {}, {}
         for p in roster:
             if p.id in kids or p.id in mentees:
-                vs = LK.pick_vets(p, roster, lambda q: years[q.id], kids - {p.id}, rel)
+                vs = LK.pick_vets(p, roster, league_vets, rel)
                 if vs:
                     vets[p.id] = vs
-                    vet[p.id] = vs[0][0]             # the one he leans on most
+                    vet[p.id] = vs[0][0]
         ids = {p.id for p in roster}
         links = sorted({(min(a, b), max(a, b), t) for a in ids for b, t in rel.get(a, {}).items() if b in ids})
         grown = {(a, b) for a, b, t in links if LK.sheet_link(self.league, a, b) != t}
         by_id = {p.id: p for p in roster}
         pairs = [(by_id[a], by_id[b]) for a, b, t in links if types[t]["onCourt"] > 0 and not types[t]["mentor"]]
-        return dict(roster=roster, kids=kids, vet=vet, vets=vets, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs),
-                    links=links, grown=grown)
+        enemies = {(a, b) for a, b, t in links if types[t]["onCourt"] < 0}
+        hang = []                     # friend groups: close in age and passion (plus real friends and family)
+        for i, a in enumerate(roster):
+            for b in roster[i + 1:]:
+                key = (min(a.id, b.id), max(a.id, b.id))
+                if key in enemies:
+                    continue
+                if (abs((self.exact_age(a) or 30) - (self.exact_age(b) or 30)) <= LK.LOCKER["group_age"]
+                        and abs(a.s("passion") - b.s("passion")) <= LK.LOCKER["group_passion"]):
+                    hang.append((a, b))
+        return dict(roster=roster, kids=kids, league_vets=league_vets, vet=vet, vets=vets, years=years,
+                    pairs=pairs, hang=hang, groups=LK.hang_groups(roster, pairs + hang), links=links, grown=grown,
+                    kid_cut=kid_cut, vet_cut=vet_cut)
 
     def locker_log(self):
         """This season's lessons: {"season": year, "gains": {kid pid: {stat: points}}}."""
@@ -107,7 +121,7 @@ class DynamicsMixin:
                 kid = next((q for q in room["roster"] if q.id == kid_id), None)
                 if kid is None or getattr(kid, "unsigned", False):
                     continue
-                for stat, pts in LK.lessons(kid, vs, lambda q: room["years"][q.id], days).items():
+                for stat, pts in LK.lessons(kid, vs, days=days).items():
                     kid.stats[stat] = kid.s(stat) + pts
                     mine = log.setdefault(str(kid.id), {})
                     mine[stat] = mine.get(stat, 0.0) + pts
@@ -138,7 +152,7 @@ class DynamicsMixin:
         ly = card.bottom - 34
         T = LK.types()
         tcol = lambda t: hex_color(T[t]["color"])
-        legend = [("vet -> kid", color, "arrow")]
+        legend = [("vet -> kid", color, "arrow"), ("friend group", GROUP_COLORS[0], "faint")]
         legend += [(T[t]["name"].lower(), tcol(t), "dash" if T[t]["onCourt"] < 0 else "line")
                    for t in sorted({t for _, _, t in room["links"]}) if not T[t]["mentor"]]
         legend += [("kid", KID_BG, "dot"), ("vet", color, "dot")]
@@ -175,7 +189,7 @@ class DynamicsMixin:
             n = len(players)
             for k, p in enumerate(players):
                 pos[p.id] = (x0 + (x1 - x0) * (k + 0.5) / n, y)
-        vet_list = sorted((by_id[v] for v in taught), key=lambda v: -LK.teaching(v, years[v.id]))
+        vet_list = sorted((by_id[v] for v in set(taught) | room["league_vets"]), key=lambda v: -LK.teaching(v))
         order_of = {v.id: k for k, v in enumerate(vet_list)}
         kid_list = sorted((by_id[k] for k in room["vets"]),
                           key=lambda p: (order_of.get(room["vets"][p.id][0][0].id, 99), age(p)))
@@ -220,6 +234,12 @@ class DynamicsMixin:
                 return col
             return tuple(int(c + (245 - c) * 0.75) for c in col)
 
+        for a, b in room["hang"]:
+            if group_of.get(a.id, -1) != group_of.get(b.id, -2):
+                continue                        # only lines inside a friend group
+            on = hover is None or hover.id in (a.id, b.id)
+            col = GROUP_COLORS[group_of.get(a.id, 0) % len(GROUP_COLORS)]
+            pygame.draw.line(s, faded(tuple(int(c + (245 - c) * 0.5) for c in col), on), pos[a.id], pos[b.id], 1)
         for a, b, t in room["links"]:
             if T[t]["mentor"] and (any(v.id == b for v, _ in room["vets"].get(a, []))
                                    or any(v.id == a for v, _ in room["vets"].get(b, []))):
@@ -252,13 +272,13 @@ class DynamicsMixin:
             x, y = pos[p.id]
             r = radius(p)
             on = hover is None or p.id in lit
-            fill = color if p.id in taught else KID_BG if p.id in kids else CARD
+            fill = color if (p.id in taught or p.id in room["league_vets"]) else KID_BG if p.id in kids else CARD
             ring = GROUP_COLORS[group_of[p.id] % len(GROUP_COLORS)] if p.id in group_of else LINE
             pygame.draw.circle(s, faded(fill, on), (int(x), int(y)), r)
             pygame.draw.circle(s, faded(ring, on), (int(x), int(y)), r, 3)
             num = str(p.number or "")
             if num:
-                text(s, num, int(x), int(y) - r, 13, faded(WHITE if p.id in taught else TEXT, on), bold=True,
+                text(s, num, int(x), int(y) - r, 13, faded(WHITE if fill is color else TEXT, on), bold=True,
                      align="center", h=2 * r)
             lw = font(13, True).size(p.last)[0]
             pygame.draw.rect(s, CARD, (int(x) - lw // 2 - 3, int(y) + r + 2, lw + 6, 17), border_radius=4)
@@ -277,20 +297,20 @@ class DynamicsMixin:
         x, y = side.x + 24, side.y + 18
         wide = side.width - 48
         text(s, "VETS", x, y, 14, SOFT, bold=True)
-        text(s, "leadership · teaching", side.right - 24, y, 12, SOFT, align="right")
+        text(s, "passion · leadership · teaching", side.right - 24, y, 12, SOFT, align="right")
         y += 26
-        vets = sorted(taught, key=lambda vid: -LK.teaching(by_id[vid], years[vid]))
+        vets = sorted(set(taught) | room["league_vets"], key=lambda vid: -LK.teaching(by_id[vid]))
         if not vets:
             text(s, "Nobody's taking the young guys under his wing.", x, y, 14, SOFT)
             y += 24
         for vid in vets:
             v = by_id[vid]
-            text(s, v.name, x, y, 15, TEXT, bold=True, h=22)
-            text(s, f"{round(v.s('leadership'))}  ·  {LK.teaching(v, years[vid]):.1f}x", side.right - 24, y, 14, TEXT,
-                 align="right", h=22)
-            names = ", ".join(by_id[k].last for k in taught[vid])
-            text(s, clip("teaches " + names, 13, wide), x + 12, y + 20, 13, SOFT)
-            y += 46
+            n = len(taught.get(vid, []))
+            text(s, v.name, x, y, 15, TEXT if n else SOFT, bold=True, h=22)
+            text(s, f"{n} kid{'s' if n != 1 else ''}" if n else "no match", x + 210, y, 13, SOFT, h=22)
+            text(s, f"{round(v.s('passion'))}  ·  {round(v.s('leadership'))}  ·  {LK.teaching(v):.1f}x", side.right - 24, y, 14,
+                 TEXT if n else SOFT, align="right", h=22)
+            y += 24
         y += 8
         pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
         y += 14
@@ -364,7 +384,7 @@ class DynamicsMixin:
             vs = room["vets"][p.id]
             lines.append(("Learns from " + ", ".join(f"{v.last}" + ("" if w >= 0.99 else f" ({w:.0%})") for v, w in vs[:4])
                           + f"  ·  {LK.learning(p):.1f}x", 13, TEXT, True))
-            now = LK.lessons(p, vs, lambda q: room["years"][q.id], 365)
+            now = LK.lessons(p, vs, days=365)
             if now:
                 lines.append(("This year's pace: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in
                               sorted(now.items(), key=lambda kv: -kv[1])[:4]), 13, SOFT, False))
@@ -504,12 +524,14 @@ class DynamicsMixin:
                     y += 32
             if not mine and not kids:
                 if p.id in room["kids"]:
-                    text(s, "One of the league's kids, but nobody on his team can teach him.", x, y, 13, SOFT)
-                elif LK.teaching(p, years.get(p.id, 0)) <= 0:
-                    text(s, f"Not a vet: leadership {round(p.s('leadership'))} (needs {LK.LOCKER['lead_floor']:.0f}+).",
-                         x, y, 13, SOFT)
+                    text(s, f"One of the league's kids, but no vet on his team is within "
+                            f"{LK.LOCKER['passion_match']:.0f} of his passion ({round(p.s('passion'))}).", x, y, 13, SOFT)
+                elif p.id not in room["league_vets"]:
+                    text(s, f"Not a vet: vets are the top 25% in years in this league ({room['vet_cut']}+ years; "
+                            f"he has {years.get(p.id, 0)}).", x, y, 13, SOFT)
                 else:
-                    text(s, "Could be a vet, but there are no kids on his team.", x, y, 13, SOFT)
+                    text(s, f"A vet, but no kid on his team is within {LK.LOCKER['passion_match']:.0f} of his passion "
+                            f"({round(p.s('passion'))}).", x, y, 13, SOFT)
 
         # 3) closest teammates (bonds)
         c = cols[2]

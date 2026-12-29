@@ -384,7 +384,7 @@ class TeamMixin:
             self.buttons.append((r, lambda k=key: setattr(self, "team_mode", k)))
             bx += 112
         help_x = bx + 12
-        help_t = ("Arrows: who each young guy learns from (personality only). Ring colors: friend groups (friends and family). Hover a player for details."
+        help_t = ("Vets: top 25% in years. Kids: youngest 25%. Arrows: kid learns from vets within 10 passion. Ring colors: friend groups. Hover for details."
                   if mode == "dynamics" else
                   "Team ranks: from the rotation's ratings (Depth: guys 6-10). Players: league percentiles from ratings and size "
                   "(80 = better than 80% of the league), Impact from stats. - = not known yet.")

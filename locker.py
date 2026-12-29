@@ -1,15 +1,16 @@
 """Locker room: vets and friends.
 
-Vets only shape personality. Each young player (the youngest 25% of active players in his league) learns from every
-vet on his team who has more years in that league and can teach. He leans most on the ones he latches onto: years in
-the league, plus a bit for guys he clicks with (VIBE). Several kids can share vets. Experience is who they latch
-onto, leadership is whether (and how well) he can teach. What he picks up depends on both:
-  - the vet's teaching = his leadership (can't teach at all under LOCKER["lead_floor"]) x his years in the league
-  - the kid's learning = his focus and passion
-  - he can only be pulled up toward what the vet has: a vet with 90 discipline pulls a 70 kid toward 90, a vet with
-    60 hustle teaches no hustle
-Stats that move: TAUGHT below. Per stat per year, each vet pulls latch weight x rate x teaching x learning x
-(vet - kid); his up-to-3 vets add up with the strongest full, the next half, the next a quarter; at most per_year_cap.
+Vets only shape personality.
+  - Vets: the top 25% of active players in a league by years in that league.
+  - Kids: the youngest 25% of active players in a league.
+  - Passion is what connects guys: a kid links up with up to 3 vets on his team whose passion is within passion_match
+    of his (closest first). A mentor on the sheet always counts; an enemy never does. Passion itself isn't taught.
+  - How well a vet teaches: his leadership (lead_low teaches a little, lead_full fully, up to lead_max).
+  - How much a kid picks up: his focus and passion.
+  - He can only be pulled up toward what the vet has: a vet with 90 discipline pulls a 70 kid toward 90, a vet with
+    60 hustle teaches no hustle.
+Stats that move: TAUGHT below. Per stat per year, each vet pulls rate x teaching x learning x (vet - kid); his vets
+add up with the strongest full, the next half, the next a quarter; at most per_year_cap.
 
 Relationships (players tab "relationships" column, like "551:2; 238:6" = player 551 is type 2, 238 is type 6; enter
 it on one side, the game mirrors it). Types are on the relationshipTypes tab: name, onCourt (chemistry points when
@@ -29,19 +30,22 @@ SHORT = {"focus": "FOC", "leadership": "LDR", "teamWork": "TEAM", "hustle": "HUS
 
 LOCKER = dict(
     young_share=0.25,     # the youngest 25% of active players in a league are the kids
-    lead_floor=65.0,      # leadership under this teaches nothing...
+    vet_share=0.25,       # the 25% with the most years in the league are the vets
+    passion_match=10.0,   # a kid links up with vets whose passion is within 10 of his
+    lead_low=50.0,        # leadership 50 or less teaches only a little (lead_min)...
+    lead_min=0.2,
     lead_full=85.0,       # ...85 teaches at full strength...
     lead_max=1.5,         # ...and the very best leaders up to 1.5x
-    exp_min=0.4,          # years in the league: a 1-year guy teaches at 0.4x...
-    exp_full=8,           # ...growing to full at 8 years
     learn_low=55.0,       # kid's focus + passion average: 55 learns nothing...
     learn_full=80.0,      # ...80 learns at full speed...
     learn_max=1.5,        # ...up to 1.5x
     rate=0.10,            # points a year for each point the vet is above him (a 20-point gap: 2 a year)
     per_year_cap=3.0,     # at most 3 points a year in any one stat
-    max_vets=3,           # a kid leans on up to 3 vets...
+    max_vets=3,           # a kid links up with up to 3 vets...
     extra_vet=0.5,        # ...each one after the first counts half as much as the one before (more vets help, less each)
-    vibe_years=4.0,       # who a kid latches onto: years in the league, plus up to 4 "years" for a vet he vibes with
+    group_age=3.0,        # friend groups: teammates within 3 years of age...
+    group_passion=5.0,    # ...and within 5 passion hang together (plus real friends and family)
+    group_max=5,          # groups of up to 5, where everyone gets along with everyone
     vibe_span=20.0,
     court_cap=6.0,        # lineup chemistry is capped at +/- 6 points
     court_make=0.002,     # each point: +0.2% on his team's makes and -0.2% on the other team's
@@ -54,14 +58,11 @@ def _clamp(x, lo, hi):
     return max(lo, min(hi, x))
 
 
-def teaching(p, years):
-    """How well he teaches: leadership, then years in the league."""
+def teaching(p, years=None):
+    """How well a vet teaches: his leadership."""
     L = LOCKER
-    lead = (p.s("leadership") - L["lead_floor"]) / (L["lead_full"] - L["lead_floor"])
-    if lead <= 0:
-        return 0.0
-    exp = L["exp_min"] + (1 - L["exp_min"]) * _clamp((years - 1) / max(1, L["exp_full"] - 1), 0.0, 1.0)
-    return min(L["lead_max"], lead) * exp
+    lead = (p.s("leadership") - L["lead_low"]) / (L["lead_full"] - L["lead_low"])
+    return _clamp(lead, L["lead_min"], L["lead_max"])
 
 
 def learning(p):
@@ -69,6 +70,14 @@ def learning(p):
     L = LOCKER
     avg = (p.s("focus") + p.s("passion")) / 2
     return _clamp((avg - L["learn_low"]) / (L["learn_full"] - L["learn_low"]), 0.0, L["learn_max"])
+
+
+def vet_cutoff(years):
+    """Years in the league at or above which a player is one of that league's vets (top vet_share)."""
+    ys = sorted((y for y in years if y is not None), reverse=True)
+    if not ys:
+        return None
+    return max(1, ys[max(0, min(len(ys) - 1, math.ceil(len(ys) * LOCKER["vet_share"]) - 1))])
 
 
 def young_cutoff(ages):
@@ -238,34 +247,31 @@ def chemistry(lineup, rel):
     return max(-cap, min(cap, total))
 
 
-def pick_vets(kid, roster, years_of, kids, rel=None):
-    """Every vet he learns from, [(vet, weight)], most important first. Any teammate who isn't a kid, has more years in
-    the league and can teach (leadership) counts; the weight is who he latches onto most: years in the league plus up
-    to vibe_years for guys he clicks with, as a share of the top one. A mentor (relationships) always counts fully;
-    an enemy never counts."""
+def pick_vets(kid, roster, vets, rel=None):
+    """The vets he links up with, [(vet, 1.0)]: up to max_vets of his team's vets whose passion is within
+    passion_match of his, closest passion first (better teachers break ties). A mentor on the sheet always counts
+    (even if he isn't a league vet); an enemy never does."""
     mine = (rel or {}).get(kid.id, {})
     known = types()
-    out = []
+    mentors, close = [], []
     for q in roster:
-        if q is kid or q.id in kids:
+        if q is kid:
             continue
         t = mine.get(q.id)
         if t is not None and known[t]["onCourt"] < 0:
             continue
-        y = years_of(q)
-        if y <= years_of(kid) or teaching(q, y) <= 0:
+        if t is not None and known[t]["mentor"]:
+            mentors.append(q)
             continue
-        mentor = t is not None and known[t]["mentor"]
-        latch = y + LOCKER["vibe_years"] * vibe(kid, q)
-        out.append((mentor, latch, q.s("leadership"), q))
-    if not out:
-        return []
-    top = max(latch for _, latch, _, _ in out)
-    out.sort(key=lambda m: (m[0], m[1], m[2]), reverse=True)
-    return [(q, 1.0 if mentor else latch / top) for mentor, latch, _, q in out][:LOCKER["max_vets"]]
+        gap = abs(q.s("passion") - kid.s("passion"))
+        if q.id in vets and gap <= LOCKER["passion_match"]:
+            close.append((gap, -teaching(q), q))
+    close.sort(key=lambda c: (c[0], c[1]))
+    picked = mentors + [q for _, _, q in close]
+    return [(q, 1.0) for q in picked[:max(LOCKER["max_vets"], len(mentors))]]
 
 
-def lessons(kid, vets, years_of, days=1):
+def lessons(kid, vets, years_of=None, days=1):
     """{stat: points he picks up over these days} from all his vets [(vet, weight)]. Each vet pulls him toward his own
     level (only stats he's higher in); the strongest pull counts fully, the next half, the next a quarter;
     capped at per_year_cap a stat and never past the best of them."""
@@ -279,12 +285,38 @@ def lessons(kid, vets, years_of, days=1):
         for v, w in vets:
             gap = v.s(stat) - mine
             if gap > 0:
-                pulls.append(w * LOCKER["rate"] * teaching(v, years_of(v)) * l * gap)
+                pulls.append(w * LOCKER["rate"] * teaching(v) * l * gap)
                 best = max(best, v.s(stat))
         per_year = sum(x * LOCKER["extra_vet"] ** i for i, x in enumerate(sorted(pulls, reverse=True)))
         if per_year > 0:
             out[stat] = min(best - mine, min(LOCKER["per_year_cap"], per_year) * days / 365)
     return out
+
+
+def hang_groups(roster, pairs):
+    """Friend groups that don't chain: each group is guys who all get along with each other (every pair in it is
+    linked), up to group_max, built greedily from the most connected guys. [[players]], biggest first."""
+    nb = {p.id: set() for p in roster}
+    for a, b in pairs:
+        if a.id in nb and b.id in nb:
+            nb[a.id].add(b.id)
+            nb[b.id].add(a.id)
+    by_id = {p.id: p for p in roster}
+    left = set(nb)
+    groups = []
+    while True:
+        seeds = sorted((pid for pid in left if nb[pid] & left), key=lambda pid: -len(nb[pid] & left))
+        if not seeds:
+            break
+        group = [seeds[0]]
+        cands = nb[seeds[0]] & left
+        while cands and len(group) < LOCKER["group_max"]:
+            nxt = max(cands, key=lambda pid: (len(nb[pid] & cands), -pid))
+            group.append(nxt)
+            cands = cands & nb[nxt]
+        left -= set(group)
+        groups.append([by_id[pid] for pid in group])
+    return sorted(groups, key=lambda g: -len(g))
 
 
 def friend_groups(roster, pairs):
