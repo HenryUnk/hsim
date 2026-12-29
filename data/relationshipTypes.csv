@@ -1,0 +1,7 @@
+typeID,name,onCourt,mentor,color
+1,Friend,1,no,2E9E5B
+2,Good friend,2,no,1E7F45
+3,Brother,3,no,8E44AD
+4,Father / son,3,no,6C3483
+5,Mentor,1.5,yes,2B7BD6
+6,Enemy,-3,no,D0302F

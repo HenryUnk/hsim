@@ -32,14 +32,21 @@ class DynamicsMixin:
         years = {p.id: self.experience(p, lid) for p in roster}
         cut = self.locker_cutoffs().get(lid)
         kids = {p.id for p in roster if cut is not None and (self.exact_age(p) or 99) <= cut}
+        rel = LK.league_relations(self.league)
+        types = LK.types()
+        mentees = {p.id for p in roster for q in roster
+                   if types.get(rel.get(p.id, {}).get(q.id), {}).get("mentor") and years[q.id] > years[p.id]}
         vet = {}
         for p in roster:
-            if p.id in kids:
-                v = LK.pick_vet(p, roster, lambda q: years[q.id], kids)
+            if p.id in kids or p.id in mentees:
+                v = LK.pick_vet(p, roster, lambda q: years[q.id], kids - {p.id}, rel)
                 if v is not None:
                     vet[p.id] = v
         pairs = LK.friends(roster, self.exact_age)
-        return dict(roster=roster, kids=kids, vet=vet, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs))
+        ids = {p.id for p in roster}
+        links = sorted({(min(a, b), max(a, b), t) for a in ids for b, t in rel.get(a, {}).items() if b in ids})
+        return dict(roster=roster, kids=kids, vet=vet, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs),
+                    links=links)
 
     def locker_log(self):
         """This season's lessons: {"season": year, "gains": {kid pid: {stat: points}}}."""
@@ -88,18 +95,33 @@ class DynamicsMixin:
         text(s, sim.TEAM_NAMES[tid] + "  ·  Locker room", card.x + 44, card.y + 18, 28, TEXT, bold=True)
         lx = card.x + 24
         ly = card.bottom - 34
-        for lab, col, kind in (("vet -> kid", color, "arrow"), ("friends", GROUP_COLORS[0], "line"),
-                               ("kid (youngest 25%)", KID_BG, "dot"), ("vet", color, "dot")):
+        T = LK.types()
+        tcol = lambda t: hex_color(T[t]["color"])
+        legend = [("vet -> kid", color, "arrow"), ("hangs out", GROUP_COLORS[0], "faint")]
+        legend += [(T[t]["name"].lower(), tcol(t), "dash" if T[t]["onCourt"] < 0 else "line")
+                   for t in sorted({t for _, _, t in room["links"]}) if not T[t]["mentor"]]
+        legend += [("kid", KID_BG, "dot"), ("vet", color, "dot")]
+        for lab, col, kind in legend:
             if kind == "arrow":
                 pygame.draw.line(s, col, (lx, ly + 11), (lx + 26, ly + 11), 3)
                 pygame.draw.polygon(s, col, [(lx + 30, ly + 11), (lx + 22, ly + 6), (lx + 22, ly + 16)])
             elif kind == "line":
-                pygame.draw.line(s, col, (lx, ly + 11), (lx + 30, ly + 11), 2)
+                pygame.draw.line(s, col, (lx, ly + 11), (lx + 30, ly + 11), 4)
+            elif kind == "dash":
+                for d in range(0, 30, 8):
+                    pygame.draw.line(s, col, (lx + d, ly + 11), (lx + d + 5, ly + 11), 3)
+            elif kind == "faint":
+                pygame.draw.line(s, tuple(int(c + (245 - c) * 0.55) for c in col), (lx, ly + 11), (lx + 30, ly + 11), 1)
             else:
                 pygame.draw.circle(s, col, (lx + 12, ly + 11), 9)
                 pygame.draw.circle(s, LINE if kind == "dot" else col, (lx + 12, ly + 11), 9, 1)
-            lx += 40 + text(s, lab, lx + 38, ly, 14, SOFT, h=22) + 18
-        text(s, "Bigger circle = more leadership", card.right - 24, ly, 14, SOFT, align="right", h=22)
+            lx += 40 + text(s, lab, lx + 38, ly, 13, SOFT, h=22) + 12
+        text(s, "Bigger circle = more leadership", card.right - 24, ly, 13, SOFT, align="right", h=22)
+        five = self.locker_five(tid)
+        if five:
+            ch = LK.chemistry(five, LK.league_relations(self.league))
+            text(s, f"Starting five chemistry  {ch:+.1f}", card.right - 24, card.y + 26, 16,
+                 WIN if ch > 0 else LOSS if ch < 0 else SOFT, bold=True, align="right")
 
         # layout: each vet in the middle with his kids around him (a pod); everyone else around the outside,
         # friend groups kept next to each other, youngest to oldest
@@ -122,7 +144,9 @@ class DynamicsMixin:
                     pos[k] = (px + pr * 1.15 * math.cos(a), py + pr * 0.85 * math.sin(a))
         rest = [p for p in roster if p.id not in pos]
         order = []
-        for g in sorted(room["groups"], key=lambda g: sum(age(p) for p in g) / len(g)):
+        T0 = LK.types()
+        close = room["pairs"] + [(by_id[a], by_id[b]) for a, b, t in room["links"] if T0[t]["onCourt"] > 0]
+        for g in sorted(LK.friend_groups(roster, close), key=lambda g: sum(age(p) for p in g) / len(g)):
             order += [p for p in sorted(g, key=age) if p in rest and p not in order]
         order += sorted((p for p in rest if p not in order), key=age)
         for j, p in enumerate(order):
@@ -143,6 +167,7 @@ class DynamicsMixin:
             if hover.id in vet:
                 lit.add(vet[hover.id].id)
             lit |= {b.id for a, b in room["pairs"] if a.id == hover.id} | {a.id for a, b in room["pairs"] if b.id == hover.id}
+            lit |= {b for a, b, _ in room["links"] if a == hover.id} | {a for a, b, _ in room["links"] if b == hover.id}
 
         def faded(col, on):
             if on:
@@ -152,7 +177,21 @@ class DynamicsMixin:
         for a, b in room["pairs"]:
             on = hover is None or hover.id in (a.id, b.id)
             col = GROUP_COLORS[group_of.get(a.id, 0) % len(GROUP_COLORS)]
-            pygame.draw.line(s, faded(col, on), pos[a.id], pos[b.id], 2)
+            pygame.draw.line(s, faded(tuple(int(c + (245 - c) * 0.55) for c in col), on), pos[a.id], pos[b.id], 1)
+        for a, b, t in room["links"]:
+            if T[t]["mentor"] and (vet.get(a) is by_id.get(b) or vet.get(b) is by_id.get(a)):
+                continue                     # drawn as the vet arrow
+            on = hover is None or hover.id in (a, b)
+            col = faded(tcol(t), on)
+            (x1, y1), (x2, y2) = pos[a], pos[b]
+            if T[t]["onCourt"] < 0:
+                d = math.hypot(x2 - x1, y2 - y1) or 1
+                for k in range(0, int(d), 12):
+                    f0, f1 = k / d, min(1.0, (k + 7) / d)
+                    pygame.draw.line(s, col, (x1 + (x2 - x1) * f0, y1 + (y2 - y1) * f0),
+                                     (x1 + (x2 - x1) * f1, y1 + (y2 - y1) * f1), 3)
+            else:
+                pygame.draw.line(s, col, (x1, y1), (x2, y2), 2 + int(T[t]["onCourt"]))
         for kid_id, v in vet.items():
             on = hover is None or hover.id in (kid_id, v.id)
             (x1, y1), (x2, y2) = pos[v.id], pos[kid_id]
@@ -235,10 +274,25 @@ class DynamicsMixin:
         y += 8
         pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
         y += 14
-        text(s, "FRIEND GROUPS", x, y, 14, SOFT, bold=True)
+        if room["links"]:
+            text(s, "RELATIONSHIPS", x, y, 14, SOFT, bold=True)
+            text(s, "on court", side.right - 24, y, 12, SOFT, align="right")
+            y += 26
+            for a, b, t in room["links"]:
+                if y > side.bottom - 80:
+                    break
+                pygame.draw.circle(s, tcol(t), (x + 6, y + 11), 6)
+                text(s, clip(f"{by_id[a].last} & {by_id[b].last}  ·  {T[t]['name']}", 14, wide - 60), x + 20, y, 14, TEXT, h=22)
+                v = T[t]["onCourt"]
+                text(s, f"{v:+g}", side.right - 24, y, 14, WIN if v > 0 else LOSS, bold=True, align="right", h=22)
+                y += 24
+            y += 10
+            pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
+            y += 14
+        text(s, "HANGS OUT", x, y, 14, SOFT, bold=True)
         y += 26
         if not room["groups"]:
-            text(s, "No real friend groups yet.", x, y, 14, SOFT)
+            text(s, "Nobody yet.", x, y, 14, SOFT)
         for i, g in enumerate(room["groups"]):
             if y > side.bottom - 26:
                 break
@@ -246,6 +300,11 @@ class DynamicsMixin:
             names = ", ".join(p.last for p in sorted(g, key=age))
             text(s, clip(names, 14, wide - 22), x + 20, y, 14, TEXT, h=22)
             y += 26
+
+    def locker_five(self, tid):
+        """His team's starting five: your plan's starters, else the best five by overall."""
+        roster = [p for p in self.league.team(tid) if not getattr(p, "injured", False)]
+        return sorted(roster, key=lambda p: -p.overall)[:5]
 
     def locker_tip(self, s, p, room, taught, gains, mouse, card):
         """Hover card for a player in the web."""
@@ -264,6 +323,13 @@ class DynamicsMixin:
                               sorted(now.items(), key=lambda kv: -kv[1])[:4]), 13, SOFT, False))
         elif p.id in room["kids"]:
             lines.append(("No vet to learn from", 13, LOSS, True))
+        T = LK.types()
+        by_id = {q.id: q for q in room["roster"]}
+        for a, b, t in room["links"]:
+            if p.id in (a, b):
+                q = by_id[b if a == p.id else a]
+                lines.append((f"{T[t]['name']}: {q.name}  ({T[t]['onCourt']:+g} on court)", 13,
+                              hex_color(T[t]["color"]), True))
         got = gains.get(str(p.id), {})
         if got:
             lines.append(("So far: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in

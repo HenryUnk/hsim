@@ -9,9 +9,18 @@ vet. Experience is who they latch onto (plus a bit of who they click with: VIBE)
     60 hustle teaches no hustle
 Stats that move: TAUGHT below. Per stat per year: rate x teaching x learning x (vet - kid), at most per_year_cap.
 
-Friends: teammates within friend_age years of each other whose mentals (FRIEND_STATS) are close (average gap at most
+Relationships (players tab "relationships" column, like "551:2; 238:6" = player 551 is type 2, 238 is type 6; enter
+it on one side, the game mirrors it). Types are on the relationshipTypes tab: name, onCourt (chemistry points when
+both are on the floor; enemies negative), mentor (yes: the one with more years in the league is the other's vet
+whenever they're teammates, even past the youngest 25%; an enemy is never a vet), color. A lineup's chemistry = the
+sum of its pairs' onCourt, capped at +/- court_cap; each point is court_make on make % for his team's shots and
+against the other team's (both ends), and court_tov fewer turnovers.
+
+Hangs out with (auto, no effect): teammates within friend_age years of each other whose mentals (FRIEND_STATS) are close (average gap at most
 friend_gap). Friends of friends make a friend group. Friends are just for show for now."""
+import csv
 import math
+import os
 
 TAUGHT = ("focus", "leadership", "teamWork", "hustle", "aggressiveness", "playDiscipline", "dedication")
 FRIEND_STATS = TAUGHT + ("passion", "basketballIQ", "confidence")
@@ -33,7 +42,10 @@ LOCKER = dict(
     friend_age=2.0,       # friends: within 2 years of age...
     friend_gap=4.0,       # ...and mentals within 4 points on average
     vibe_years=4.0,       # who a kid latches onto: years in the league, plus up to 4 "years" for a vet he vibes with
-    vibe_span=20.0,       # (similar passion, aggressiveness, confidence, hustle: 20+ apart on average = no vibe)
+    vibe_span=20.0,
+    court_cap=6.0,        # lineup chemistry is capped at +/- 6 points
+    court_make=0.002,     # each point: +0.2% on his team's makes and -0.2% on the other team's
+    court_tov=0.02,       # each point: 2% fewer turnovers       # (similar passion, aggressiveness, confidence, hustle: 20+ apart on average = no vibe)
 )
 VIBE = ("passion", "aggressiveness", "confidence", "hustle")
 
@@ -73,12 +85,91 @@ def vibe(a, b):
     return _clamp(1 - gap / LOCKER["vibe_span"], 0.0, 1.0)
 
 
-def pick_vet(kid, roster, years_of, kids):
+_TYPES = None
+
+
+def types():
+    """{typeID: dict(name, onCourt, mentor, color)} from the relationshipTypes tab."""
+    global _TYPES
+    if _TYPES is None:
+        _TYPES = {}
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "relationshipTypes.csv")
+        if os.path.exists(path):
+            for row in csv.DictReader(open(path, newline="", encoding="utf-8")):
+                try:
+                    tid = int(float(row.get("typeID") or ""))
+                except ValueError:
+                    continue
+                try:
+                    court = float(row.get("onCourt") or 0)
+                except ValueError:
+                    court = 0.0
+                _TYPES[tid] = dict(name=(row.get("name") or "").strip(), onCourt=court,
+                                   mentor=(row.get("mentor") or "").strip().lower() in ("yes", "y", "true", "1"),
+                                   color=(row.get("color") or "").strip().lstrip("#") or "6C6D6F")
+    return _TYPES
+
+
+def relations(players):
+    """{pid: {other pid: typeID}} from the players' relationships column, both ways."""
+    out = {}
+    known = types()
+    for p in players:
+        for part in (p.info.get("relationships") or "").replace(",", ";").split(";"):
+            if ":" not in part:
+                continue
+            a, b = part.split(":", 1)
+            try:
+                other, t = int(float(a)), int(float(b))
+            except ValueError:
+                continue
+            if t in known and other != p.id:
+                out.setdefault(p.id, {})[other] = t
+                out.setdefault(other, {})[p.id] = t
+    return out
+
+
+def league_relations(league):
+    """relations() for a league's players, kept on the league (rebuilt when players come or go)."""
+    got = league.__dict__.get("_rel")
+    n = len(league.players)
+    if got is None or got[0] != n:
+        got = league._rel = (n, relations(league.players))
+    return got[1]
+
+
+def chemistry(lineup, rel):
+    """A lineup's on-court chemistry: its pairs' onCourt points, capped."""
+    if not rel:
+        return 0.0
+    known = types()
+    total = 0.0
+    ids = [p.id for p in lineup]
+    for i, a in enumerate(ids):
+        mine = rel.get(a)
+        if not mine:
+            continue
+        for b in ids[i + 1:]:
+            t = mine.get(b)
+            if t is not None:
+                total += known[t]["onCourt"]
+    cap = LOCKER["court_cap"]
+    return max(-cap, min(cap, total))
+
+
+def pick_vet(kid, roster, years_of, kids, rel=None):
     """The vet he latches onto: years in the league plus how well they click (vibe), leadership breaking ties.
-    He has to have been around longer than the kid and be able to teach."""
+    He has to have been around longer than the kid and be able to teach. A mentor (relationships) always wins;
+    an enemy never counts."""
+    mine = (rel or {}).get(kid.id, {})
+    known = types()
+    for q in roster:
+        t = mine.get(q.id)
+        if t is not None and known[t]["mentor"] and q is not kid and years_of(q) > years_of(kid):
+            return q
     best = None
     for q in roster:
-        if q is kid or q.id in kids:
+        if q is kid or q.id in kids or known.get(mine.get(q.id), {}).get("onCourt", 0) < 0:
             continue
         y = years_of(q)
         if y <= years_of(kid) or teaching(q, y) <= 0:

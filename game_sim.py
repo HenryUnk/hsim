@@ -22,6 +22,7 @@ import itertools
 import copy
 import csv
 import math
+import locker as _LK
 import sys
 import statistics
 import os
@@ -2328,6 +2329,7 @@ class Game:
             press = sum(q.score["Opp turnovers"] + q.score["Steals"] for q in de.lineup) / 5    # the five's average pressure
             p_to = TUNING["turnover_rate"] * math.exp(handler.score["Turnovers"] / 30 + press / 45)   # good defenders force more
             p_to *= off.coach.o.get("turnover", 1.0) * de.coach.d.get("opp_turnover", 1.0)
+            p_to *= math.exp(-_LK.LOCKER["court_tov"] * self.chem(off))      # relationships on the floor
             p_to += off.coach.o.get("shot_clock", 0.0)
             if rng.random() < p_to:
                 self.turnover(off, de, handler)
@@ -2616,12 +2618,22 @@ class Game:
             plays = [(pts / n, k) for k, (n, pts) in self.other(side).plays.items() if n >= 4]
             side.adjusted = max(plays)[1] if plays and side.ce["adaptability"] > 0 else None
 
+    def chem(self, side):
+        """On-court chemistry of this side's five (relationships tab, locker.py)."""
+        key = tuple(sorted(p.id for p in side.lineup))
+        got = side.__dict__.get("_chem")
+        if got is None or got[0] != key:
+            got = side._chem = (key, _LK.chemistry(side.lineup, _LK.league_relations(self.league)))
+        return got[1]
+
     def coach_make(self, off, de, shooter, defender, kind):
         """Make % change from both coaches: styles, timeouts, switching."""
         o, d = off.coach.o, de.coach.d
         bonus = o.get("make", 0.0) + d.get("opp_make_all", 0.0) + d.get("opp_make", {}).get(kind, 0.0)
         bonus += COACH["offense_make"] * off.ce["offensiveKnowledge"] - COACH["defense_make"] * de.ce["defensiveKnowledge"]
         bonus += COACH["motivate_big"] * off.ce["motivating"] * self.big
+        # relationships on the floor (locker.py): friends and family help, enemies hurt, at both ends
+        bonus += _LK.LOCKER["court_make"] * (self.chem(off) - self.chem(de))
         # score effects: big leads make teams relax, big deficits make them press
         lead = off.score - de.score
         extra = abs(lead) - TUNING["score_effect_start"]
