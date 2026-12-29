@@ -1,13 +1,15 @@
 """Locker room: vets and friends.
 
-Vets only shape personality. Each young player (the youngest 25% of active players in his league) latches onto one
-vet on his team: the teammate with the most years in that league (leadership breaks ties). Several kids can share a
-vet. Experience is who they latch onto (plus a bit of who they click with: VIBE), leadership is whether he can teach. What he picks up depends on both of them:
+Vets only shape personality. Each young player (the youngest 25% of active players in his league) learns from every
+vet on his team who has more years in that league and can teach. He leans most on the ones he latches onto: years in
+the league, plus a bit for guys he clicks with (VIBE). Several kids can share vets. Experience is who they latch
+onto, leadership is whether (and how well) he can teach. What he picks up depends on both:
   - the vet's teaching = his leadership (can't teach at all under LOCKER["lead_floor"]) x his years in the league
   - the kid's learning = his focus and passion
   - he can only be pulled up toward what the vet has: a vet with 90 discipline pulls a 70 kid toward 90, a vet with
     60 hustle teaches no hustle
-Stats that move: TAUGHT below. Per stat per year: rate x teaching x learning x (vet - kid), at most per_year_cap.
+Stats that move: TAUGHT below. Per stat per year, each vet pulls latch weight x rate x teaching x learning x
+(vet - kid); his up-to-3 vets add up with the strongest full, the next half, the next a quarter; at most per_year_cap.
 
 Relationships (players tab "relationships" column, like "551:2; 238:6" = player 551 is type 2, 238 is type 6; enter
 it on one side, the game mirrors it). Types are on the relationshipTypes tab: name, onCourt (chemistry points when
@@ -37,6 +39,8 @@ LOCKER = dict(
     learn_max=1.5,        # ...up to 1.5x
     rate=0.10,            # points a year for each point the vet is above him (a 20-point gap: 2 a year)
     per_year_cap=3.0,     # at most 3 points a year in any one stat
+    max_vets=3,           # a kid leans on up to 3 vets...
+    extra_vet=0.5,        # ...each one after the first counts half as much as the one before (more vets help, less each)
     vibe_years=4.0,       # who a kid latches onto: years in the league, plus up to 4 "years" for a vet he vibes with
     vibe_span=20.0,
     court_cap=6.0,        # lineup chemistry is capped at +/- 6 points
@@ -234,41 +238,52 @@ def chemistry(lineup, rel):
     return max(-cap, min(cap, total))
 
 
-def pick_vet(kid, roster, years_of, kids, rel=None):
-    """The vet he latches onto: years in the league plus how well they click (vibe), leadership breaking ties.
-    He has to have been around longer than the kid and be able to teach. A mentor (relationships) always wins;
+def pick_vets(kid, roster, years_of, kids, rel=None):
+    """Every vet he learns from, [(vet, weight)], most important first. Any teammate who isn't a kid, has more years in
+    the league and can teach (leadership) counts; the weight is who he latches onto most: years in the league plus up
+    to vibe_years for guys he clicks with, as a share of the top one. A mentor (relationships) always counts fully;
     an enemy never counts."""
     mine = (rel or {}).get(kid.id, {})
     known = types()
+    out = []
     for q in roster:
+        if q is kid or q.id in kids:
+            continue
         t = mine.get(q.id)
-        if t is not None and known[t]["mentor"] and q is not kid and years_of(q) > years_of(kid):
-            return q
-    best = None
-    for q in roster:
-        if q is kid or q.id in kids or known.get(mine.get(q.id), {}).get("onCourt", 0) < 0:
+        if t is not None and known[t]["onCourt"] < 0:
             continue
         y = years_of(q)
         if y <= years_of(kid) or teaching(q, y) <= 0:
             continue
-        key = (y + LOCKER["vibe_years"] * vibe(kid, q), q.s("leadership"))
-        if best is None or key > best[0]:
-            best = (key, q)
-    return best[1] if best else None
+        mentor = t is not None and known[t]["mentor"]
+        latch = y + LOCKER["vibe_years"] * vibe(kid, q)
+        out.append((mentor, latch, q.s("leadership"), q))
+    if not out:
+        return []
+    top = max(latch for _, latch, _, _ in out)
+    out.sort(key=lambda m: (m[0], m[1], m[2]), reverse=True)
+    return [(q, 1.0 if mentor else latch / top) for mentor, latch, _, q in out][:LOCKER["max_vets"]]
 
 
-def lessons(kid, vet, vet_years, days=1):
-    """{stat: points he picks up from his vet over these days}."""
-    t, l = teaching(vet, vet_years), learning(kid)
-    if t <= 0 or l <= 0:
+def lessons(kid, vets, years_of, days=1):
+    """{stat: points he picks up over these days} from all his vets [(vet, weight)]. Each vet pulls him toward his own
+    level (only stats he's higher in); the strongest pull counts fully, the next half, the next a quarter;
+    capped at per_year_cap a stat and never past the best of them."""
+    l = learning(kid)
+    if l <= 0 or not vets:
         return {}
     out = {}
     for stat in TAUGHT:
-        gap = vet.s(stat) - kid.s(stat)
-        if gap <= 0:
-            continue
-        per_year = min(LOCKER["per_year_cap"], LOCKER["rate"] * t * l * gap)
-        out[stat] = min(gap, per_year * days / 365)
+        mine = kid.s(stat)
+        pulls, best = [], mine
+        for v, w in vets:
+            gap = v.s(stat) - mine
+            if gap > 0:
+                pulls.append(w * LOCKER["rate"] * teaching(v, years_of(v)) * l * gap)
+                best = max(best, v.s(stat))
+        per_year = sum(x * LOCKER["extra_vet"] ** i for i, x in enumerate(sorted(pulls, reverse=True)))
+        if per_year > 0:
+            out[stat] = min(best - mine, min(LOCKER["per_year_cap"], per_year) * days / 365)
     return out
 
 

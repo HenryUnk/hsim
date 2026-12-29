@@ -36,18 +36,19 @@ class DynamicsMixin:
         types = LK.types()
         mentees = {p.id for p in roster for q in roster
                    if types.get(rel.get(p.id, {}).get(q.id), {}).get("mentor") and years[q.id] > years[p.id]}
-        vet = {}
+        vets, vet = {}, {}
         for p in roster:
             if p.id in kids or p.id in mentees:
-                v = LK.pick_vet(p, roster, lambda q: years[q.id], kids - {p.id}, rel)
-                if v is not None:
-                    vet[p.id] = v
+                vs = LK.pick_vets(p, roster, lambda q: years[q.id], kids - {p.id}, rel)
+                if vs:
+                    vets[p.id] = vs
+                    vet[p.id] = vs[0][0]             # the one he leans on most
         ids = {p.id for p in roster}
         links = sorted({(min(a, b), max(a, b), t) for a in ids for b, t in rel.get(a, {}).items() if b in ids})
         grown = {(a, b) for a, b, t in links if LK.sheet_link(self.league, a, b) != t}
         by_id = {p.id: p for p in roster}
         pairs = [(by_id[a], by_id[b]) for a, b, t in links if types[t]["onCourt"] > 0 and not types[t]["mentor"]]
-        return dict(roster=roster, kids=kids, vet=vet, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs),
+        return dict(roster=roster, kids=kids, vet=vet, vets=vets, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs),
                     links=links, grown=grown)
 
     def locker_log(self):
@@ -102,11 +103,11 @@ class DynamicsMixin:
             if sim.team_league(tid) is None:
                 continue
             room = self.locker_room(tid)
-            for kid_id, v in room["vet"].items():
+            for kid_id, vs in room["vets"].items():
                 kid = next((q for q in room["roster"] if q.id == kid_id), None)
                 if kid is None or getattr(kid, "unsigned", False):
                     continue
-                for stat, pts in LK.lessons(kid, v, room["years"][v.id], days).items():
+                for stat, pts in LK.lessons(kid, vs, lambda q: room["years"][q.id], days).items():
                     kid.stats[stat] = kid.s(stat) + pts
                     mine = log.setdefault(str(kid.id), {})
                     mine[stat] = mine.get(stat, 0.0) + pts
@@ -121,9 +122,11 @@ class DynamicsMixin:
         for i, g in enumerate(room["groups"]):
             for p in g:
                 group_of[p.id] = i
-        taught = {}
-        for kid_id, v in vet.items():
-            taught.setdefault(v.id, []).append(kid_id)
+        taught, leans = {}, {}            # taught: every kid a vet teaches; leans: kids who lean on him most
+        for kid_id, vs in room["vets"].items():
+            for v, w in vs:
+                taught.setdefault(v.id, []).append(kid_id)
+            leans.setdefault(vs[0][0].id, []).append(kid_id)
         by_id = {p.id: p for p in roster}
 
         # --- the web ---
@@ -161,34 +164,41 @@ class DynamicsMixin:
             text(s, f"Starting five chemistry  {ch:+.1f}", card.right - 24, card.y + 26, 16,
                  WIN if ch > 0 else LOSS if ch < 0 else SOFT, bold=True, align="right")
 
-        # layout: each vet in the middle with his kids around him (a pod); everyone else around the outside,
-        # friend groups kept next to each other, youngest to oldest
+        # layout, in rows: vets across the upper middle, the kids who learn from them below, everyone else along the
+        # top and bottom (friend groups kept together, youngest to oldest)
         age = lambda p: self.exact_age(p) or 30
-        top, bottom = card.y + 76, card.bottom - 46
-        cx, cy = card.centerx, (top + bottom) // 2
-        rx, ry = card.width // 2 - 70, (bottom - top) // 2 - 30
+        top, bottom = card.y + 92, card.bottom - 96
+        left, right = card.x + 70, card.right - 70
         pos = {}
-        pods = sorted(taught, key=lambda vid: -len(taught[vid]))
-        if pods:
-            span = rx * 1.55
-            for i, vid in enumerate(pods):
-                px = cx - span / 2 + span * (i + 0.5) / len(pods) if len(pods) > 1 else cx
-                py = cy + (0 if len(pods) < 3 else (-30 if i % 2 else 30))
-                pos[vid] = (px, py)
-                ks = sorted(taught[vid], key=lambda k: age(by_id[k]))
-                pr = max(80, min(ry - 50, 70 + 10 * len(ks), (span / max(1, len(pods))) * 0.42 if len(pods) > 1 else 999))
-                for j, k in enumerate(ks):
-                    a = (0.0 if len(ks) <= 2 else -math.pi / 2) + 2 * math.pi * j / len(ks)   # one or two: side by side
-                    pos[k] = (px + pr * 1.15 * math.cos(a), py + pr * 0.85 * math.sin(a))
+
+        def row(players, y, x0=left, x1=right):
+            n = len(players)
+            for k, p in enumerate(players):
+                pos[p.id] = (x0 + (x1 - x0) * (k + 0.5) / n, y)
+        vet_list = sorted((by_id[v] for v in taught), key=lambda v: -LK.teaching(v, years[v.id]))
+        order_of = {v.id: k for k, v in enumerate(vet_list)}
+        kid_list = sorted((by_id[k] for k in room["vets"]),
+                          key=lambda p: (order_of.get(room["vets"][p.id][0][0].id, 99), age(p)))
+        h = bottom - top
+        mid_w = (right - left) * 0.18
+        if vet_list:
+            row(vet_list, top + h * 0.34, left + mid_w * min(1.0, 4 / max(1, len(vet_list))), right - mid_w * min(1.0, 4 / max(1, len(vet_list))))
+            row(kid_list, top + h * 0.68, left + mid_w * 0.4, right - mid_w * 0.4)
         rest = [p for p in roster if p.id not in pos]
         order = []
         close = room["pairs"]
         for g in sorted(LK.friend_groups(roster, close), key=lambda g: sum(age(p) for p in g) / len(g)):
             order += [p for p in sorted(g, key=age) if p in rest and p not in order]
         order += sorted((p for p in rest if p not in order), key=age)
-        for j, p in enumerate(order):
-            a = math.pi + 2 * math.pi * (j + 0.5) / max(1, len(order))
-            pos[p.id] = (cx + rx * math.cos(a), cy + ry * math.sin(a))
+        if not vet_list:                               # nobody teaching: spread everyone over three rows
+            third = (len(order) + 2) // 3
+            row(order[:third], top)
+            row(order[third:2 * third], top + h * 0.5)
+            row(order[2 * third:], bottom)
+        else:
+            half = (len(order) + 1) // 2
+            row(order[:half], top)
+            row(order[half:], bottom)
 
         def radius(p):
             return int(13 + max(0.0, min(1.0, (p.s("leadership") - 50) / 45)) * 13)
@@ -201,8 +211,7 @@ class DynamicsMixin:
         lit = set()
         if hover is not None:
             lit = {hover.id} | set(taught.get(hover.id, []))
-            if hover.id in vet:
-                lit.add(vet[hover.id].id)
+            lit |= {v.id for v, _ in room["vets"].get(hover.id, [])}
             lit |= {b.id for a, b in room["pairs"] if a.id == hover.id} | {a.id for a, b in room["pairs"] if b.id == hover.id}
             lit |= {b for a, b, _ in room["links"] if a == hover.id} | {a for a, b, _ in room["links"] if b == hover.id}
 
@@ -212,7 +221,8 @@ class DynamicsMixin:
             return tuple(int(c + (245 - c) * 0.75) for c in col)
 
         for a, b, t in room["links"]:
-            if T[t]["mentor"] and (vet.get(a) is by_id.get(b) or vet.get(b) is by_id.get(a)):
+            if T[t]["mentor"] and (any(v.id == b for v, _ in room["vets"].get(a, []))
+                                   or any(v.id == a for v, _ in room["vets"].get(b, []))):
                 continue                     # drawn as the vet arrow
             on = hover is None or hover.id in (a, b)
             col = faded(tcol(t), on)
@@ -225,15 +235,15 @@ class DynamicsMixin:
                                      (x1 + (x2 - x1) * f1, y1 + (y2 - y1) * f1), 3)
             else:
                 pygame.draw.line(s, col, (x1, y1), (x2, y2), 2 + int(T[t]["onCourt"]))
-        for kid_id, v in vet.items():
+        for kid_id, v, wt in [(k, v, w) for k, vs in room["vets"].items() for v, w in vs]:
             on = hover is None or hover.id in (kid_id, v.id)
             (x1, y1), (x2, y2) = pos[v.id], pos[kid_id]
             d = math.hypot(x2 - x1, y2 - y1) or 1
             ux, uy = (x2 - x1) / d, (y2 - y1) / d
             r1, r2 = radius(v) + 2, radius(by_id[kid_id]) + 4
             sx, sy, ex, ey = x1 + ux * r1, y1 + uy * r1, x2 - ux * r2, y2 - uy * r2
-            w = 2 + int(2 * min(1.5, LK.teaching(v, years[v.id])))
-            col = faded(color, on)
+            w = max(1, int(round((1 + 2 * min(1.5, LK.teaching(v, years[v.id]))) * wt)))
+            col = faded(color if wt >= 0.75 else tuple(int(c + (245 - c) * 0.45) for c in color), on)
             pygame.draw.line(s, col, (sx, sy), (ex, ey), w)
             px, py = -uy, ux
             pygame.draw.polygon(s, col, [(ex, ey), (ex - ux * 11 + px * 6, ey - uy * 11 + py * 6),
@@ -293,14 +303,15 @@ class DynamicsMixin:
                 text(s, f"+{len(young) - young.index(p)} more", x, y, 13, SOFT)
                 y += 22
                 break
-            v = vet.get(p.id)
+            vs = room["vets"].get(p.id, [])
             text(s, p.name, x, y, 15, TEXT, bold=True, h=22)
             learn = LK.learning(p)
             text(s, f"learns {learn:.1f}x", side.right - 24, y, 13, WIN if learn >= 1 else LOSS if learn < 0.5 else SOFT,
                  bold=True, align="right", h=22)
             got = gains.get(str(p.id), {})
             top = sorted(((k, g) for k, g in got.items() if g >= 0.05), key=lambda kv: -kv[1])[:4]
-            line = ("from " + v.last if v else "no vet") + (
+            line = ("from " + ", ".join(v.last for v, _ in vs[:3]) + (f" +{len(vs) - 3}" if len(vs) > 3 else "")
+                    if vs else "no vet") + (
                 "  ·  " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in top) if top else "")
             text(s, clip(line, 13, wide), x + 12, y + 20, 13, SOFT)
             y += 46
@@ -349,10 +360,11 @@ class DynamicsMixin:
                   13, SOFT, False)]
         if p.id in taught:
             lines.append((f"Vet to {len(taught[p.id])}  ·  teaches at {LK.teaching(p, room['years'][p.id]):.1f}x", 13, TEXT, True))
-        if p.id in room["vet"]:
-            v = room["vet"][p.id]
-            lines.append((f"Learns from {v.name}  ·  {LK.learning(p):.1f}x", 13, TEXT, True))
-            now = LK.lessons(p, v, room["years"][v.id], 365)
+        if p.id in room["vets"]:
+            vs = room["vets"][p.id]
+            lines.append(("Learns from " + ", ".join(f"{v.last}" + ("" if w >= 0.99 else f" ({w:.0%})") for v, w in vs[:4])
+                          + f"  ·  {LK.learning(p):.1f}x", 13, TEXT, True))
+            now = LK.lessons(p, vs, lambda q: room["years"][q.id], 365)
             if now:
                 lines.append(("This year's pace: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in
                               sorted(now.items(), key=lambda kv: -kv[1])[:4]), 13, SOFT, False))
