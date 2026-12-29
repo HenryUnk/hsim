@@ -42,11 +42,13 @@ class DynamicsMixin:
                 v = LK.pick_vet(p, roster, lambda q: years[q.id], kids - {p.id}, rel)
                 if v is not None:
                     vet[p.id] = v
-        pairs = LK.friends(roster, self.exact_age)
         ids = {p.id for p in roster}
         links = sorted({(min(a, b), max(a, b), t) for a in ids for b, t in rel.get(a, {}).items() if b in ids})
+        grown = {(a, b) for a, b, t in links if LK.sheet_link(self.league, a, b) != t}
+        by_id = {p.id: p for p in roster}
+        pairs = [(by_id[a], by_id[b]) for a, b, t in links if types[t]["onCourt"] > 0 and not types[t]["mentor"]]
         return dict(roster=roster, kids=kids, vet=vet, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs),
-                    links=links)
+                    links=links, grown=grown)
 
     def locker_log(self):
         """This season's lessons: {"season": year, "gains": {kid pid: {stat: points}}}."""
@@ -56,8 +58,44 @@ class DynamicsMixin:
             log = self.locker_gains = {"season": season, "gains": {}}
         return log
 
+    def locker_bonds(self):
+        """Weekly: every pair of teammates bonds a little (locker.BONDS); then which bonds are friendships now."""
+        bonds = self.__dict__.setdefault("bonds", {})
+        today = self.today.toordinal()
+        teams = {}
+        for p in self.league.players:
+            if p.team is not None and not getattr(p, "unsigned", False) and not p.info.get("retired"):
+                teams.setdefault(p.team, []).append(p)
+        for tid, roster in teams.items():
+            if sim.team_league(tid) is None:
+                continue
+            ages = {p.id: self.exact_age(p) or 25 for p in roster}
+            for i, a in enumerate(roster):
+                for b in roster[i + 1:]:
+                    key = f"{min(a.id, b.id)}-{max(a.id, b.id)}"
+                    older = max(ages[a.id], ages[b.id])
+                    pts = LK.BONDS["rate"] * 7 * LK.bond_youth(older)
+                    bonds[key] = LK.bond_add(bonds.get(key), pts, older, today, LK.bond_ceiling(a, b))
+        grown = {}
+        for key in list(bonds):
+            v = LK.bond_value(bonds[key], today)
+            if v < 3 and today - bonds[key][2] > 365:
+                del bonds[key]                       # forgotten
+                continue
+            t = LK.bond_type(v)
+            if t:
+                grown[key] = t
+        self.bond_types = grown
+        self.league.grown = grown
+        self.league.grown_ver = self.league.__dict__.get("grown_ver", 0) + 1
+
     def locker_day(self, days=1):
-        """Every team's kids learn from their vets (personality only)."""
+        """Every team's kids learn from their vets (personality only); teammates bond weekly."""
+        if self.league.__dict__.get("grown") is not self.__dict__.get("bond_types"):
+            self.league.grown = self.__dict__.setdefault("bond_types", {})
+            self.league.grown_ver = self.league.__dict__.get("grown_ver", 0) + 1
+        if self.today.toordinal() % 7 == 0:
+            self.locker_bonds()
         log = self.locker_log()["gains"]
         teams = {p.team for p in self.league.players if p.team is not None}
         for tid in teams:
@@ -97,7 +135,7 @@ class DynamicsMixin:
         ly = card.bottom - 34
         T = LK.types()
         tcol = lambda t: hex_color(T[t]["color"])
-        legend = [("vet -> kid", color, "arrow"), ("friend group", GROUP_COLORS[0], "faint")]
+        legend = [("vet -> kid", color, "arrow")]
         legend += [(T[t]["name"].lower(), tcol(t), "dash" if T[t]["onCourt"] < 0 else "line")
                    for t in sorted({t for _, _, t in room["links"]}) if not T[t]["mentor"]]
         legend += [("kid", KID_BG, "dot"), ("vet", color, "dot")]
@@ -144,8 +182,7 @@ class DynamicsMixin:
                     pos[k] = (px + pr * 1.15 * math.cos(a), py + pr * 0.85 * math.sin(a))
         rest = [p for p in roster if p.id not in pos]
         order = []
-        T0 = LK.types()
-        close = room["pairs"] + [(by_id[a], by_id[b]) for a, b, t in room["links"] if T0[t]["onCourt"] > 0]
+        close = room["pairs"]
         for g in sorted(LK.friend_groups(roster, close), key=lambda g: sum(age(p) for p in g) / len(g)):
             order += [p for p in sorted(g, key=age) if p in rest and p not in order]
         order += sorted((p for p in rest if p not in order), key=age)
@@ -174,10 +211,6 @@ class DynamicsMixin:
                 return col
             return tuple(int(c + (245 - c) * 0.75) for c in col)
 
-        for a, b in room["pairs"]:
-            on = hover is None or hover.id in (a.id, b.id)
-            col = GROUP_COLORS[group_of.get(a.id, 0) % len(GROUP_COLORS)]
-            pygame.draw.line(s, faded(tuple(int(c + (245 - c) * 0.55) for c in col), on), pos[a.id], pos[b.id], 1)
         for a, b, t in room["links"]:
             if T[t]["mentor"] and (vet.get(a) is by_id.get(b) or vet.get(b) is by_id.get(a)):
                 continue                     # drawn as the vet arrow
@@ -282,7 +315,9 @@ class DynamicsMixin:
                 if y > side.bottom - 80:
                     break
                 pygame.draw.circle(s, tcol(t), (x + 6, y + 11), 6)
-                text(s, clip(f"{by_id[a].last} & {by_id[b].last}  ·  {T[t]['name']}", 14, wide - 60), x + 20, y, 14, TEXT, h=22)
+                tag = "  (this save)" if (a, b) in room["grown"] else ""
+                text(s, clip(f"{by_id[a].last} & {by_id[b].last}  ·  {T[t]['name']}{tag}", 14, wide - 60), x + 20, y, 14,
+                     TEXT, h=22)
                 v = T[t]["onCourt"]
                 text(s, f"{v:+g}", side.right - 24, y, 14, WIN if v > 0 else LOSS, bold=True, align="right", h=22)
                 y += 24
@@ -328,8 +363,21 @@ class DynamicsMixin:
         for a, b, t in room["links"]:
             if p.id in (a, b):
                 q = by_id[b if a == p.id else a]
-                lines.append((f"{T[t]['name']}: {q.name}  ({T[t]['onCourt']:+g} on court)", 13,
+                grown = " (this save)" if (a, b) in room["grown"] else ""
+                lines.append((f"{T[t]['name']}{grown}: {q.name}  ({T[t]['onCourt']:+g} on court)", 13,
                               hex_color(T[t]["color"]), True))
+        bonds = self.__dict__.get("bonds") or {}
+        today = self.today.toordinal()
+        close = []
+        for q in room["roster"]:
+            if q.id != p.id:
+                e = bonds.get(f"{min(p.id, q.id)}-{max(p.id, q.id)}")
+                if e:
+                    close.append((LK.bond_value(e, today), q))
+        close.sort(key=lambda vq: -vq[0])
+        if close and close[0][0] >= 5:
+            lines.append(("Closest: " + ",  ".join(f"{q.last} {v:.0f}" for v, q in close[:3] if v >= 5)
+                          + f"   (friends at {LK.BONDS['friend']:.0f})", 13, SOFT, False))
         got = gains.get(str(p.id), {})
         if got:
             lines.append(("So far: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in

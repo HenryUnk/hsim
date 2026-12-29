@@ -16,14 +16,12 @@ whenever they're teammates, even past the youngest 25%; an enemy is never a vet)
 sum of its pairs' onCourt, capped at +/- court_cap; each point is court_make on make % for his team's shots and
 against the other team's (both ends), and court_tov fewer turnovers.
 
-Friend groups (auto, no effect): teammates within friend_age years of each other whose mentals (FRIEND_STATS) are close (average gap at most
-friend_gap). Friends of friends make a friend group. Friends are just for show for now."""
+Friend groups: friends, good friends and family on a team, linked up (friends of friends)."""
 import csv
 import math
 import os
 
 TAUGHT = ("focus", "leadership", "teamWork", "hustle", "aggressiveness", "playDiscipline", "dedication")
-FRIEND_STATS = TAUGHT + ("passion", "basketballIQ", "confidence")
 SHORT = {"focus": "FOC", "leadership": "LDR", "teamWork": "TEAM", "hustle": "HUS", "aggressiveness": "AGG",
          "playDiscipline": "DISC", "dedication": "DED"}
 
@@ -39,8 +37,6 @@ LOCKER = dict(
     learn_max=1.5,        # ...up to 1.5x
     rate=0.10,            # points a year for each point the vet is above him (a 20-point gap: 2 a year)
     per_year_cap=3.0,     # at most 3 points a year in any one stat
-    friend_age=2.0,       # friends: within 2 years of age...
-    friend_gap=4.0,       # ...and mentals within 4 points on average
     vibe_years=4.0,       # who a kid latches onto: years in the league, plus up to 4 "years" for a vet he vibes with
     vibe_span=20.0,
     court_cap=6.0,        # lineup chemistry is capped at +/- 6 points
@@ -130,12 +126,93 @@ def relations(players):
 
 
 def league_relations(league):
-    """relations() for a league's players, kept on the league (rebuilt when players come or go)."""
+    """Sheet relationships plus friendships grown in the save (league.grown), kept on the league."""
     got = league.__dict__.get("_rel")
-    n = len(league.players)
-    if got is None or got[0] != n:
-        got = league._rel = (n, relations(league.players))
+    key = (len(league.players), league.__dict__.get("grown_ver", 0))
+    if got is None or got[0] != key:
+        rel = relations(league.players)
+        for pair, t in (league.__dict__.get("grown") or {}).items():
+            a, b = (int(x) for x in pair.split("-"))
+            have = rel.get(a, {}).get(b)
+            if have is None or (have == 1 and t == 2):        # grown never overrides family, mentor or enemy
+                rel.setdefault(a, {})[b] = t
+                rel.setdefault(b, {})[a] = t
+        got = league._rel = (key, rel)
     return got[1]
+
+
+def sheet_link(league, a, b):
+    """The sheet's type for a pair (None if it's only from the save)."""
+    got = league.__dict__.get("_sheet_rel")
+    if got is None or got[0] != len(league.players):
+        got = league._sheet_rel = (len(league.players), relations(league.players))
+    return got[1].get(a, {}).get(b)
+
+
+# ----- friendships that grow in the save -----
+# Every pair of teammates builds a bond (0-100), weekly. Time together is the main thing; it builds faster when
+# they're young (the older of the two 23 or under: 2x, down to 0.5x at 30). How close they can ever get comes from how
+# well they click (vibe): most teammates never get past teammates.
+# What's built young (older one 24 or under) barely fades once they split up; what's built later fades over a few
+# years apart. 40 = friends, 70 = good friends. Enemies only come from the sheet.
+BONDS = dict(
+    rate=0.07,           # bond points a day together at 1x (young guys who click: friends in under a season)
+    click_low=0.68,      # how close they can ever get comes from vibe: 0.68 or less = never more than teammates...
+    click_high=0.98,     # ...0.98 = as close as it gets (about 1 in 5 pairs can become friends, 1 in 25 good friends)
+    young_age=23,        # 2x while the older of the two is this or younger...
+    old_age=30,          # ...down to 0.5x by 30
+    young_cut=24,        # points built while the older one is 24 or under stick
+    young_fade=2.0,      # points a year those lose apart
+    adult_fade=12.0,     # points a year the rest lose apart
+    friend=40.0,
+    good=70.0,
+)
+
+
+def bond_youth(older_age):
+    B = BONDS
+    if older_age <= B["young_age"]:
+        return 2.0
+    if older_age >= B["old_age"]:
+        return 0.5
+    return 2.0 - 1.5 * (older_age - B["young_age"]) / (B["old_age"] - B["young_age"])
+
+
+def bond_ceiling(a, b):
+    """How close two guys can ever get, from how well they click (vibe): most teammates stay just teammates."""
+    lo, hi = BONDS["click_low"], BONDS["click_high"]
+    return 100.0 * _clamp((vibe(a, b) - lo) / (hi - lo), 0.0, 1.0)
+
+
+def bond_value(entry, today_ord):
+    """A bond's strength today: [young points, later points, last day together]."""
+    young, adult, last = entry
+    years = max(0, today_ord - last) / 365
+    return max(0.0, young - BONDS["young_fade"] * years) + max(0.0, adult - BONDS["adult_fade"] * years)
+
+
+def bond_add(entry, points, older_age, today_ord, ceiling=100.0):
+    """Catch up on fading since they were last together, then add this week's points (up to how close they can get)."""
+    if entry is None:
+        entry = [0.0, 0.0, today_ord]
+    young, adult, last = entry
+    years = max(0, today_ord - last) / 365
+    young = max(0.0, young - BONDS["young_fade"] * years)
+    adult = max(0.0, adult - BONDS["adult_fade"] * years)
+    points = max(0.0, min(points, ceiling - young - adult))
+    if older_age <= BONDS["young_cut"]:
+        young += points
+    else:
+        adult += points
+    return [young, adult, today_ord]
+
+
+def bond_type(value):
+    if value >= BONDS["good"]:
+        return 2
+    if value >= BONDS["friend"]:
+        return 1
+    return None
 
 
 def chemistry(lineup, rel):
@@ -192,20 +269,6 @@ def lessons(kid, vet, vet_years, days=1):
             continue
         per_year = min(LOCKER["per_year_cap"], LOCKER["rate"] * t * l * gap)
         out[stat] = min(gap, per_year * days / 365)
-    return out
-
-
-def friends(roster, age_of):
-    """Pairs of friends on a roster: [(a, b)], close in age and in mentals."""
-    out = []
-    ps = [p for p in roster if age_of(p) is not None]
-    for i, a in enumerate(ps):
-        for b in ps[i + 1:]:
-            if abs(age_of(a) - age_of(b)) > LOCKER["friend_age"]:
-                continue
-            gap = sum(abs(a.s(k) - b.s(k)) for k in FRIEND_STATS) / len(FRIEND_STATS)
-            if gap <= LOCKER["friend_gap"]:
-                out.append((a, b))
     return out
 
 
