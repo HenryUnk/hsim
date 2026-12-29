@@ -405,3 +405,128 @@ class DynamicsMixin:
         for t, sz, col, b in lines:
             text(s, t, bx + 14, yy, sz, col, bold=b)
             yy += sz + 8
+
+    # ----- player page: Relationships tab -----
+    def draw_relations(self, s, mouse, p, box):
+        """His relationships (sheet + grown in this save), his vets or kids on his team, and who he's closest to."""
+        T = LK.types()
+        rel = LK.league_relations(self.league).get(p.id, {})
+        by_id = {q.id: q for q in self.league.players}
+        bonds = self.__dict__.get("bonds") or {}
+        today = self.today.toordinal()
+
+        def bond(q):
+            e = bonds.get(f"{min(p.id, q.id)}-{max(p.id, q.id)}")
+            return LK.bond_value(e, today) if e else 0.0
+
+        def team_tag(q):
+            if q.team is None or q.team not in sim.TEAM_NAMES or q.info.get("retired"):
+                return "retired" if q.info.get("retired") else "free agent"
+            return ("teammate" if q.team == p.team else sim.TEAM_NAMES[q.team])
+
+        def row(x, y, w, q, label, col, right="", right_col=SOFT):
+            r = pygame.Rect(x, y, w, 30)
+            if r.collidepoint(mouse):
+                pygame.draw.rect(s, HOVER_BG, r, border_radius=6)
+            pygame.draw.circle(s, col, (x + 12, y + 15), 6)
+            text(s, q.name, x + 26, y, 15, TEXT, bold=True, h=30)
+            text(s, clip(label, 13, w - 300), x + 236, y, 13, SOFT, h=30)
+            if right:
+                text(s, right, r.right - 10, y, 14, right_col, bold=True, align="right", h=30)
+            self.buttons.append((r, lambda pl=q: self.open_player(pl)))
+
+        gap = 16
+        cw = (box.width - 2 * gap) // 3
+        cols = [pygame.Rect(box.x + i * (cw + gap), box.y, cw, box.height) for i in range(3)]
+        for c in cols:
+            pygame.draw.rect(s, CARD, c, border_radius=12)
+
+        # 1) relationships
+        c = cols[0]
+        x, y, w = c.x + 20, c.y + 16, c.width - 40
+        text(s, "RELATIONSHIPS", x, y, 14, SOFT, bold=True)
+        text(s, "on court", c.right - 20, y, 12, SOFT, align="right")
+        y += 28
+        items = []
+        for oid, t in rel.items():
+            q = by_id.get(oid)
+            if q is None:
+                continue
+            src = "" if LK.sheet_link(self.league, p.id, oid) == t else "  (this save)"
+            items.append((-T[t]["onCourt"] if T[t]["onCourt"] > 0 else 99 + T[t]["onCourt"], q, t, src))
+        items.sort(key=lambda it: (it[0], it[1].name))
+        if not items:
+            text(s, "None yet. Add them in the relationships column of the players tab,", x, y, 13, SOFT)
+            text(s, "or they grow from time spent as teammates.", x, y + 20, 13, SOFT)
+        for _, q, t, src in items:
+            if y > c.bottom - 40:
+                break
+            v = T[t]["onCourt"]
+            row(x - 8, y, w + 16, q, f"{T[t]['name']}{src}  ·  {team_tag(q)}", hex_color(T[t]["color"]),
+                f"{v:+g}", WIN if v > 0 else LOSS)
+            y += 32
+
+        # 2) locker room: vets or kids
+        c = cols[1]
+        x, y, w = c.x + 20, c.y + 16, c.width - 40
+        text(s, "LOCKER ROOM", x, y, 14, SOFT, bold=True)
+        y += 28
+        if p.team is None or sim.team_league(p.team) is None:
+            text(s, "Not on a team.", x, y, 13, SOFT)
+        else:
+            room = self.locker_room(p.team)
+            years = room["years"]
+            mine = room["vets"].get(p.id, [])
+            kids = [k for k, vs in room["vets"].items() if any(v.id == p.id for v, _ in vs)]
+            if mine:
+                text(s, f"Learns from  ·  picks things up at {LK.learning(p):.1f}x", x, y, 13, TEXT, bold=True)
+                y += 24
+                for v, wt in mine:
+                    row(x - 8, y, w + 16, v, f"LDR {round(v.s('leadership'))}  ·  {LK.teaching(v, years[v.id]):.1f}x",
+                        team_color(p.team), f"{wt:.0%}")
+                    y += 32
+                got = self.locker_log()["gains"].get(str(p.id), {})
+                top = sorted(((k, g) for k, g in got.items() if g >= 0.05), key=lambda kv: -kv[1])
+                if top:
+                    text(s, "This season: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in top), x, y + 4, 13, WIN,
+                         bold=True)
+                    y += 28
+                y += 10
+            if kids:
+                text(s, f"Vet to  ·  teaches at {LK.teaching(p, years[p.id]):.1f}x (leadership {round(p.s('leadership'))})",
+                     x, y, 13, TEXT, bold=True)
+                y += 24
+                for k in kids:
+                    if y > c.bottom - 40:
+                        break
+                    q = next(r for r in room["roster"] if r.id == k)
+                    row(x - 8, y, w + 16, q, f"kid  ·  {int(self.exact_age(q) or 0)} yrs old", KID_BG)
+                    y += 32
+            if not mine and not kids:
+                if p.id in room["kids"]:
+                    text(s, "One of the league's kids, but nobody on his team can teach him.", x, y, 13, SOFT)
+                elif LK.teaching(p, years.get(p.id, 0)) <= 0:
+                    text(s, f"Not a vet: leadership {round(p.s('leadership'))} (needs {LK.LOCKER['lead_floor']:.0f}+).",
+                         x, y, 13, SOFT)
+                else:
+                    text(s, "Could be a vet, but there are no kids on his team.", x, y, 13, SOFT)
+
+        # 3) closest teammates (bonds)
+        c = cols[2]
+        x, y, w = c.x + 20, c.y + 16, c.width - 40
+        text(s, "CLOSEST TEAMMATES", x, y, 14, SOFT, bold=True)
+        text(s, f"bond (friends at {LK.BONDS['friend']:.0f}, good friends at {LK.BONDS['good']:.0f})", c.right - 20, y, 12,
+             SOFT, align="right")
+        y += 28
+        mates = [q for q in self.league.players if q.team == p.team and q.id != p.id and p.team is not None]
+        close = sorted(((bond(q), q) for q in mates), key=lambda bq: -bq[0])
+        close = [(b, q) for b, q in close if b >= 1][:12]
+        if not close:
+            text(s, "No bonds yet: they build week by week as teammates.", x, y, 13, SOFT)
+        for b, q in close:
+            if y > c.bottom - 40:
+                break
+            ceil = LK.bond_ceiling(p, q)
+            row(x - 8, y, w + 16, q, f"could get to {ceil:.0f}", GROUP_COLORS[0] if b >= LK.BONDS["friend"] else LINE,
+                f"{b:.0f}", WIN if b >= LK.BONDS["friend"] else TEXT)
+            y += 32

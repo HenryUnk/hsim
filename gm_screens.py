@@ -1087,11 +1087,12 @@ class ScreensMixin:
         color = team_color(p.team) if p.team in sim.TEAM_NAMES else hex_color("555555")
         self.button(s, mouse, (32, 80, 120, 36), "<  Back", self.close_player, HEADER_BG, LINE, TEXT, 15)
         view = getattr(self, "player_view", "ratings")
-        for i, (key, label) in enumerate((("ratings", "Ratings"), ("dev", "Development"), ("career", "Career"))):
+        for i, (key, label) in enumerate((("ratings", "Ratings"), ("dev", "Development"), ("career", "Career"),
+                                          ("rel", "Relationships"))):
             on = view == key
             self.button(s, mouse, (168 + i * 148, 80, 140, 36), label, lambda k=key: setattr(self, "player_view", k),
                         BUTTON if on else HEADER_BG, BUTTON_HOVER if on else LINE, WHITE if on else TEXT, 15)
-        self.look_button(s, mouse, p, (168 + 3 * 148 + 8, 80, 130, 36))      # his face (gm_faces)
+        self.look_button(s, mouse, p, (168 + 4 * 148 + 8, 80, 130, 36))      # his face (gm_faces)
         prospect = self.pre_draft(p)           # a draft prospect who isn't in the league yet: nobody can sign him
         self.scout_button(s, mouse, p, (W - 32 - 240 - 16 - 180, 80, 180, 36))
         if prospect and getattr(p, "recruit_year", None) and self.recruiting_live() and p.__dict__.get("commit") is None:
@@ -1209,6 +1210,9 @@ class ScreensMixin:
             return
         if view == "career":
             self.draw_career(s, p, pygame.Rect(32, 402, W - 64, H - 402 - 16))
+            return
+        if view == "rel":
+            self.draw_relations(s, mouse, p, pygame.Rect(32, 402, W - 64, H - 402 - 16))     # gm_dynamics
             return
         # ----- ratings: green high, black middle, red low -----
         unknown = not self.known(p)        # never played in the NBA: scouts can't tell you his numbers
