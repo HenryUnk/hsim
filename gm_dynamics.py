@@ -1,0 +1,281 @@
+"""Team screen, Dynamics view: the locker room. Who each young guy's vet is, what he's picked up from him this season,
+and who hangs out with who (friend groups). The rules are in locker.py."""
+from game_common import *
+import locker as LK
+
+GROUP_COLORS = [hex_color(c) for c in ("2B7BD6", "E08A1E", "8E44AD", "16A085", "C0392B", "7F8C8D", "D35400", "2C3E50")]
+KID_BG = hex_color("FFF4D6")
+
+
+class DynamicsMixin:
+    # ----- rules -----
+    def locker_cutoffs(self):
+        """{leagueID: age at or under which a player is one of that league's kids}, once a day."""
+        got = self.__dict__.get("_lk_cut")
+        if got and got[0] == self.today:
+            return got[1]
+        ages = {}
+        for p in self.league.players:
+            if p.team is None or p.info.get("retired") or C.is_free_agent(p, self.teams):
+                continue
+            lid = sim.team_league(p.team)
+            if lid is not None:
+                ages.setdefault(lid, []).append(self.exact_age(p))
+        cut = {lid: LK.young_cutoff(a) for lid, a in ages.items()}
+        self._lk_cut = (self.today, cut)
+        return cut
+
+    def locker_room(self, tid):
+        """dict(kids={pid}, vet={kid pid: vet}, years={pid: years in the league}, pairs=[(a, b)], groups=[[p]])."""
+        lid = sim.team_league(tid)
+        roster = [p for p in self.league.team(tid) if not p.info.get("retired")]
+        years = {p.id: self.experience(p, lid) for p in roster}
+        cut = self.locker_cutoffs().get(lid)
+        kids = {p.id for p in roster if cut is not None and (self.exact_age(p) or 99) <= cut}
+        vet = {}
+        for p in roster:
+            if p.id in kids:
+                v = LK.pick_vet(p, roster, lambda q: years[q.id], kids)
+                if v is not None:
+                    vet[p.id] = v
+        pairs = LK.friends(roster, self.exact_age)
+        return dict(roster=roster, kids=kids, vet=vet, years=years, pairs=pairs, groups=LK.friend_groups(roster, pairs))
+
+    def locker_log(self):
+        """This season's lessons: {"season": year, "gains": {kid pid: {stat: points}}}."""
+        season = C.season_of(self.today)
+        log = self.__dict__.get("locker_gains")
+        if not isinstance(log, dict) or log.get("season") != season:
+            log = self.locker_gains = {"season": season, "gains": {}}
+        return log
+
+    def locker_day(self, days=1):
+        """Every team's kids learn from their vets (personality only)."""
+        log = self.locker_log()["gains"]
+        teams = {p.team for p in self.league.players if p.team is not None}
+        for tid in teams:
+            if sim.team_league(tid) is None:
+                continue
+            room = self.locker_room(tid)
+            for kid_id, v in room["vet"].items():
+                kid = next((q for q in room["roster"] if q.id == kid_id), None)
+                if kid is None or getattr(kid, "unsigned", False):
+                    continue
+                for stat, pts in LK.lessons(kid, v, room["years"][v.id], days).items():
+                    kid.stats[stat] = kid.s(stat) + pts
+                    mine = log.setdefault(str(kid.id), {})
+                    mine[stat] = mine.get(stat, 0.0) + pts
+
+    # ----- screen -----
+    def draw_dynamics(self, s, mouse, tid):
+        room = self.locker_room(tid)
+        roster, kids, vet, years = room["roster"], room["kids"], room["vet"], room["years"]
+        gains = self.locker_log()["gains"]
+        color = team_color(tid)
+        group_of = {}
+        for i, g in enumerate(room["groups"]):
+            for p in g:
+                group_of[p.id] = i
+        taught = {}
+        for kid_id, v in vet.items():
+            taught.setdefault(v.id, []).append(kid_id)
+        by_id = {p.id: p for p in roster}
+
+        # --- the web ---
+        card = pygame.Rect(32, 144, 960, H - 144 - 24)
+        pygame.draw.rect(s, CARD, card, border_radius=12)
+        pygame.draw.rect(s, color, (card.x + 24, card.y + 22, 8, 32))
+        text(s, sim.TEAM_NAMES[tid] + "  ·  Locker room", card.x + 44, card.y + 18, 28, TEXT, bold=True)
+        lx = card.x + 24
+        ly = card.bottom - 34
+        for lab, col, kind in (("vet -> kid", color, "arrow"), ("friends", GROUP_COLORS[0], "line"),
+                               ("kid (youngest 25%)", KID_BG, "dot"), ("vet", color, "dot")):
+            if kind == "arrow":
+                pygame.draw.line(s, col, (lx, ly + 11), (lx + 26, ly + 11), 3)
+                pygame.draw.polygon(s, col, [(lx + 30, ly + 11), (lx + 22, ly + 6), (lx + 22, ly + 16)])
+            elif kind == "line":
+                pygame.draw.line(s, col, (lx, ly + 11), (lx + 30, ly + 11), 2)
+            else:
+                pygame.draw.circle(s, col, (lx + 12, ly + 11), 9)
+                pygame.draw.circle(s, LINE if kind == "dot" else col, (lx + 12, ly + 11), 9, 1)
+            lx += 40 + text(s, lab, lx + 38, ly, 14, SOFT, h=22) + 18
+        text(s, "Bigger circle = more leadership", card.right - 24, ly, 14, SOFT, align="right", h=22)
+
+        # layout: each vet in the middle with his kids around him (a pod); everyone else around the outside,
+        # friend groups kept next to each other, youngest to oldest
+        age = lambda p: self.exact_age(p) or 30
+        top, bottom = card.y + 76, card.bottom - 46
+        cx, cy = card.centerx, (top + bottom) // 2
+        rx, ry = card.width // 2 - 70, (bottom - top) // 2 - 30
+        pos = {}
+        pods = sorted(taught, key=lambda vid: -len(taught[vid]))
+        if pods:
+            span = rx * 1.55
+            for i, vid in enumerate(pods):
+                px = cx - span / 2 + span * (i + 0.5) / len(pods) if len(pods) > 1 else cx
+                py = cy + (0 if len(pods) < 3 else (-30 if i % 2 else 30))
+                pos[vid] = (px, py)
+                ks = sorted(taught[vid], key=lambda k: age(by_id[k]))
+                pr = max(80, min(ry - 50, 70 + 10 * len(ks), (span / max(1, len(pods))) * 0.42 if len(pods) > 1 else 999))
+                for j, k in enumerate(ks):
+                    a = (0.0 if len(ks) <= 2 else -math.pi / 2) + 2 * math.pi * j / len(ks)   # one or two: side by side
+                    pos[k] = (px + pr * 1.15 * math.cos(a), py + pr * 0.85 * math.sin(a))
+        rest = [p for p in roster if p.id not in pos]
+        order = []
+        for g in sorted(room["groups"], key=lambda g: sum(age(p) for p in g) / len(g)):
+            order += [p for p in sorted(g, key=age) if p in rest and p not in order]
+        order += sorted((p for p in rest if p not in order), key=age)
+        for j, p in enumerate(order):
+            a = math.pi + 2 * math.pi * (j + 0.5) / max(1, len(order))
+            pos[p.id] = (cx + rx * math.cos(a), cy + ry * math.sin(a))
+
+        def radius(p):
+            return int(13 + max(0.0, min(1.0, (p.s("leadership") - 50) / 45)) * 13)
+
+        hover = None
+        for p in roster:
+            x, y = pos[p.id]
+            if (mouse[0] - x) ** 2 + (mouse[1] - y) ** 2 <= (radius(p) + 4) ** 2:
+                hover = p
+        lit = set()
+        if hover is not None:
+            lit = {hover.id} | set(taught.get(hover.id, []))
+            if hover.id in vet:
+                lit.add(vet[hover.id].id)
+            lit |= {b.id for a, b in room["pairs"] if a.id == hover.id} | {a.id for a, b in room["pairs"] if b.id == hover.id}
+
+        def faded(col, on):
+            if on:
+                return col
+            return tuple(int(c + (245 - c) * 0.75) for c in col)
+
+        for a, b in room["pairs"]:
+            on = hover is None or hover.id in (a.id, b.id)
+            col = GROUP_COLORS[group_of.get(a.id, 0) % len(GROUP_COLORS)]
+            pygame.draw.line(s, faded(col, on), pos[a.id], pos[b.id], 2)
+        for kid_id, v in vet.items():
+            on = hover is None or hover.id in (kid_id, v.id)
+            (x1, y1), (x2, y2) = pos[v.id], pos[kid_id]
+            d = math.hypot(x2 - x1, y2 - y1) or 1
+            ux, uy = (x2 - x1) / d, (y2 - y1) / d
+            r1, r2 = radius(v) + 2, radius(by_id[kid_id]) + 4
+            sx, sy, ex, ey = x1 + ux * r1, y1 + uy * r1, x2 - ux * r2, y2 - uy * r2
+            w = 2 + int(2 * min(1.5, LK.teaching(v, years[v.id])))
+            col = faded(color, on)
+            pygame.draw.line(s, col, (sx, sy), (ex, ey), w)
+            px, py = -uy, ux
+            pygame.draw.polygon(s, col, [(ex, ey), (ex - ux * 11 + px * 6, ey - uy * 11 + py * 6),
+                                         (ex - ux * 11 - px * 6, ey - uy * 11 - py * 6)])
+        for p in roster:
+            x, y = pos[p.id]
+            r = radius(p)
+            on = hover is None or p.id in lit
+            fill = color if p.id in taught else KID_BG if p.id in kids else CARD
+            ring = GROUP_COLORS[group_of[p.id] % len(GROUP_COLORS)] if p.id in group_of else LINE
+            pygame.draw.circle(s, faded(fill, on), (int(x), int(y)), r)
+            pygame.draw.circle(s, faded(ring, on), (int(x), int(y)), r, 3)
+            num = str(p.number or "")
+            if num:
+                text(s, num, int(x), int(y) - r, 13, faded(WHITE if p.id in taught else TEXT, on), bold=True,
+                     align="center", h=2 * r)
+            lw = font(13, True).size(p.last)[0]
+            pygame.draw.rect(s, CARD, (int(x) - lw // 2 - 3, int(y) + r + 2, lw + 6, 17), border_radius=4)
+            text(s, p.last, int(x), int(y) + r + 2, 13,
+                 faded(TEXT, on), bold=True, align="center")
+            text(s, f"{int(age(p))} · {self.experience_text(p)}", int(x), int(y) + r + 18, 11, faded(SOFT, on),
+                 align="center")
+            self.buttons.append((pygame.Rect(x - r, y - r, 2 * r, 2 * r), lambda pl=p: self.open_player(pl)))
+
+        if hover is not None:
+            self.locker_tip(s, hover, room, taught, gains, mouse, card)
+
+        # --- the lists ---
+        side = pygame.Rect(card.right + 24, 144, W - 32 - card.right - 24, H - 144 - 24)
+        pygame.draw.rect(s, CARD, side, border_radius=12)
+        x, y = side.x + 24, side.y + 18
+        wide = side.width - 48
+        text(s, "VETS", x, y, 14, SOFT, bold=True)
+        text(s, "leadership · teaching", side.right - 24, y, 12, SOFT, align="right")
+        y += 26
+        vets = sorted(taught, key=lambda vid: -LK.teaching(by_id[vid], years[vid]))
+        if not vets:
+            text(s, "Nobody's taking the young guys under his wing.", x, y, 14, SOFT)
+            y += 24
+        for vid in vets:
+            v = by_id[vid]
+            text(s, v.name, x, y, 15, TEXT, bold=True, h=22)
+            text(s, f"{round(v.s('leadership'))}  ·  {LK.teaching(v, years[vid]):.1f}x", side.right - 24, y, 14, TEXT,
+                 align="right", h=22)
+            names = ", ".join(by_id[k].last for k in taught[vid])
+            text(s, clip("teaches " + names, 13, wide), x + 12, y + 20, 13, SOFT)
+            y += 46
+        y += 8
+        pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
+        y += 14
+        text(s, "YOUNG GUYS", x, y, 14, SOFT, bold=True)
+        text(s, "picked up this season", side.right - 24, y, 12, SOFT, align="right")
+        y += 26
+        young = sorted((by_id[k] for k in kids), key=age)
+        for p in young:
+            if y > side.bottom - 150:
+                text(s, f"+{len(young) - young.index(p)} more", x, y, 13, SOFT)
+                y += 22
+                break
+            v = vet.get(p.id)
+            text(s, p.name, x, y, 15, TEXT, bold=True, h=22)
+            learn = LK.learning(p)
+            text(s, f"learns {learn:.1f}x", side.right - 24, y, 13, WIN if learn >= 1 else LOSS if learn < 0.5 else SOFT,
+                 bold=True, align="right", h=22)
+            got = gains.get(str(p.id), {})
+            top = sorted(((k, g) for k, g in got.items() if g >= 0.05), key=lambda kv: -kv[1])[:4]
+            line = ("from " + v.last if v else "no vet") + (
+                "  ·  " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in top) if top else "")
+            text(s, clip(line, 13, wide), x + 12, y + 20, 13, SOFT)
+            y += 46
+        y += 8
+        pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
+        y += 14
+        text(s, "FRIEND GROUPS", x, y, 14, SOFT, bold=True)
+        y += 26
+        if not room["groups"]:
+            text(s, "No real friend groups yet.", x, y, 14, SOFT)
+        for i, g in enumerate(room["groups"]):
+            if y > side.bottom - 26:
+                break
+            pygame.draw.circle(s, GROUP_COLORS[i % len(GROUP_COLORS)], (x + 6, y + 11), 6)
+            names = ", ".join(p.last for p in sorted(g, key=age))
+            text(s, clip(names, 14, wide - 22), x + 20, y, 14, TEXT, h=22)
+            y += 26
+
+    def locker_tip(self, s, p, room, taught, gains, mouse, card):
+        """Hover card for a player in the web."""
+        lines = [(p.name, 16, TEXT, True),
+                 (f"{int(self.exact_age(p) or 0)} yrs old  ·  {room['years'][p.id]} in this league", 13, SOFT, False),
+                 (f"Leadership {round(p.s('leadership'))}  ·  focus {round(p.s('focus'))}  ·  passion {round(p.s('passion'))}",
+                  13, SOFT, False)]
+        if p.id in taught:
+            lines.append((f"Vet to {len(taught[p.id])}  ·  teaches at {LK.teaching(p, room['years'][p.id]):.1f}x", 13, TEXT, True))
+        if p.id in room["vet"]:
+            v = room["vet"][p.id]
+            lines.append((f"Learns from {v.name}  ·  {LK.learning(p):.1f}x", 13, TEXT, True))
+            now = LK.lessons(p, v, room["years"][v.id], 365)
+            if now:
+                lines.append(("This year's pace: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in
+                              sorted(now.items(), key=lambda kv: -kv[1])[:4]), 13, SOFT, False))
+        elif p.id in room["kids"]:
+            lines.append(("No vet to learn from", 13, LOSS, True))
+        got = gains.get(str(p.id), {})
+        if got:
+            lines.append(("So far: " + "  ".join(f"+{g:.1f} {LK.SHORT[k]}" for k, g in
+                          sorted(got.items(), key=lambda kv: -kv[1])[:4] if g >= 0.05), 13, WIN, True))
+        w = max(font(sz, b).size(t)[0] for t, sz, _, b in lines) + 28
+        h = sum(sz + 8 for _, sz, _, _ in lines) + 16
+        bx = min(mouse[0] + 18, card.right - w - 8)
+        by = min(mouse[1] + 18, card.bottom - h - 8)
+        box = pygame.Rect(bx, by, w, h)
+        pygame.draw.rect(s, CARD, box, border_radius=8)
+        pygame.draw.rect(s, LINE, box, 1, border_radius=8)
+        yy = by + 10
+        for t, sz, col, b in lines:
+            text(s, t, bx + 14, yy, sz, col, bold=b)
+            yy += sz + 8

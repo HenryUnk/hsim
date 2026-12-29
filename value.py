@@ -24,7 +24,7 @@ Each team's own take on him (gm_people.player_value) adds to that:
                is the average overall of its 6th-12th men
   money        his contract against what he's worth, for a team saving money or spending it, at most +-1.5 (gm_people)
   scouting eye a fixed error for the season, bigger for a team with poor talent evaluation on other teams' players (gm_owners.gm_read)
-Mentorship stays in development (mentor_boost): veterans make young teammates grow faster, they aren't worth more.
+Vets shape young teammates' personality (locker.py); that doesn't change anyone's value.
 All numbers here are meant to be tuned.
 """
 
@@ -234,35 +234,6 @@ def fit(p, profile, league):
     if gap > 0:
         total += FIT["depth_weight"] * min(gap, max(0.0, p.overall - profile["depth"]))
     return min(FIT["cap"], FIT["per_point"] * total)
-
-
-MENTOR = dict(
-    weights=dict(leadership=0.5, basketballIQ=0.3, teamWork=0.2),
-    floor=75.0,          # mentor score below this teaches nothing
-    step=20.0,           # every 20 points above the floor = 1 point of mentor strength
-    exp_start=6,         # experience starts to count after 6 seasons...
-    exp_full=16,         # ...and is fully counted at 16
-    per_strength=0.12,   # each point of mentor strength on the roster: +12% growth for the young guys
-    max_boost=0.25,      # at most +25%
-    full_age=21,         # full boost at 21 and under, fading to nothing at 25
-    none_age=25,
-)
-
-
-def mentor_strength(p, experience):
-    """How much a veteran helps the young guys: leadership, IQ and teamwork, but only once he's
-    been around (experience)."""
-    m = sum(p.s(k) * w for k, w in MENTOR["weights"].items())
-    exp_f = max(0.0, min(1.0, (experience - MENTOR["exp_start"]) / (MENTOR["exp_full"] - MENTOR["exp_start"])))
-    return max(0.0, (m - MENTOR["floor"]) / MENTOR["step"]) * exp_f
-
-
-def mentor_boost(age, team_mentoring):
-    """Growth multiplier for a young player from the veterans on his team."""
-    if age is None or age >= MENTOR["none_age"]:
-        return 1.0
-    fade = 1.0 if age <= MENTOR["full_age"] else (MENTOR["none_age"] - age) / (MENTOR["none_age"] - MENTOR["full_age"])
-    return 1 + min(MENTOR["max_boost"], MENTOR["per_strength"] * team_mentoring) * fade
 
 
 def age_points(age, overall=75.0):

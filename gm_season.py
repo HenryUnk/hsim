@@ -835,13 +835,11 @@ class SeasonMixin:
             return pts / (2 * tsa) - lg_ts, tsa
 
         self.prev_roster = {p.id for p in self.league.team(self.team)}
-        mentoring = {tid: self.team_mentoring(tid) for tid in self.teams}
         for p in self.league.players:
             p.unsigned = C.is_free_agent(p, self.teams) or bool(p.info.get("retired"))   # not playing: no development
-            # young players grow faster with good veterans around them, and with a coach who develops players
+            # young players grow faster with a coach who develops players (vets shape personality: locker.py)
             age = self.exact_age(p)
-            p.mentor_boost = 1.0 if p.unsigned else (V.mentor_boost(age, mentoring.get(p.team, 0.0))
-                                                     * self.coach_dev_mult(p.team, age))
+            p.mentor_boost = 1.0 if p.unsigned else self.coach_dev_mult(p.team, age)
             p.coach_skill = None if p.unsigned else self.coach_skill_mults(p.team)   # his staff's specialties
         reps = self.season_reps()
         for lid in self.other_leagues():          # G League reps for whoever has none in the NBA
@@ -861,6 +859,7 @@ class SeasonMixin:
 
         self.dev.day(fluid, self.exact_age, lambda p: mpg.get(p.id), shooting, lambda p: shots_pg.get(p.id),
                      lambda p: reps.get(p.id), off_of, lower_of=lambda p: lower.get(p.id))
+        self.locker_day()            # kids pick up personality from their vets (locker.py)
         # re-rating everyone is slow and daily changes are tiny: once a week (an injury re-rates its player
         # right away, new players are rated when they arrive)
         self._rerate_days = getattr(self, "_rerate_days", 0) + 1

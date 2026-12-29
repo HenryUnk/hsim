@@ -823,7 +823,7 @@ class Development:
                 self.recovery_window(p, hurt)
             # hurt, or a free agent with no team: nothing improves (age declines still happen)
             frozen = hurt or getattr(p, "unsigned", False)
-            # skills and mentals (not the body): veterans on the team speed young guys up (mentor_boost)
+            # skills and mentals (not the body): a coach who develops players speeds young guys up (mentor_boost)
             self.skill_mult = INJ["skills_while_out"] if frozen else getattr(p, "mentor_boost", 1.0)
             self.staff = {} if frozen else (getattr(p, "coach_skill", None) or {})   # his coaching staff's specialties
             self.noise = 0.0 if frozen else math.sqrt(self.dt)   # no random bumps up while he's out either

@@ -374,10 +374,27 @@ class TeamMixin:
         color = team_color(tid)
         text(s, "League:", 32, 84, 16, SOFT, bold=True, h=44)
         text(s, "Team:", 332, 84, 16, SOFT, bold=True, h=44)
-        text(s, "Team ranks: from the rotation's ratings (Depth: guys 6-10). Players: league percentiles from ratings and size "
-             "(80 = better than 80% of the league), Impact from stats. - = not known yet.", 650, 84, 14, SOFT, h=44)
+        mode = self.__dict__.get("team_mode", "roster")
+        bx = 650
+        for label, key in (("Roster", "roster"), ("Dynamics", "dynamics")):
+            r = pygame.Rect(bx, 88, 104, 36)
+            on = mode == key
+            pygame.draw.rect(s, color if on else (BUTTON_HOVER if r.collidepoint(mouse) else BUTTON), r, border_radius=8)
+            text(s, label, r.centerx, r.y, 15, WHITE, bold=True, align="center", h=r.height)
+            self.buttons.append((r, lambda k=key: setattr(self, "team_mode", k)))
+            bx += 112
+        help_x = bx + 12
+        help_t = ("Arrows: who each young guy learns from (personality only). Rings: friend groups. Hover a player for details."
+                  if mode == "dynamics" else
+                  "Team ranks: from the rotation's ratings (Depth: guys 6-10). Players: league percentiles from ratings and size "
+                  "(80 = better than 80% of the league), Impact from stats. - = not known yet.")
+        for i, ln in enumerate(wrap(help_t, 13, W - 32 - help_x)[:2]):
+            text(s, ln, help_x, 86 + i * 20, 13, SOFT, h=20)
         self.team_dropdown(s, mouse, (390, 84, 240, 44), tid, teams, lambda t: setattr(self, "team_view", t), "team_view")
         self.choice_dropdown(s, mouse, (110, 84, 200, 44), lg, opts, pick_league, "team_league")
+        if mode == "dynamics":
+            self.draw_dynamics(s, mouse, tid)
+            return
 
         # --- roster by category ---
         card = pygame.Rect(32, 144, 1000, H - 144 - 24)

@@ -51,6 +51,7 @@ from gm_allstar import AllStarMixin, register_sides
 from gm_offers import OffersMixin
 from gm_olympics import OlympicsMixin
 from gm_team import TeamMixin
+from gm_dynamics import DynamicsMixin
 from gm_ladder import LadderMixin
 from gm_gleague import LeaguesMixin, OtherSeasonsMixin, OtherStandingsMixin, DevSplitMixin
 from gm_assign import AssignMixin
@@ -72,7 +73,7 @@ CLUB_SCREENS = {"contracts", "freeagents", "portal", "trades", "draft", "draftro
                 "coachmarket", "offersheet", "owner", "staff", "stafftalk"}
 
 
-class Game(PeopleMixin, ContractsMixin, SeasonMixin, DraftMixin, FreeAgencyMixin, TradesMixin, ScreensMixin, RightsMixin, CareerMixin, AwardsMixin, ExtensionsMixin, RFAMixin, CoachesMixin, OwnersMixin, StaffMixin, StaffMarketMixin, ScoutingMixin, SummerMixin, CupMixin, AllStarMixin, OffersMixin, OlympicsMixin, TeamMixin, LadderMixin, LeaguesMixin, OtherSeasonsMixin, OtherStandingsMixin, DevSplitMixin, AssignMixin, TenDayMixin, SaveMixin, MockMixin, RecruitsMixin, PortalMixin, ConferenceMixin, FaceEditorMixin, JerseysMixin, PhoneMixin):
+class Game(PeopleMixin, ContractsMixin, SeasonMixin, DraftMixin, FreeAgencyMixin, TradesMixin, ScreensMixin, RightsMixin, CareerMixin, AwardsMixin, ExtensionsMixin, RFAMixin, CoachesMixin, OwnersMixin, StaffMixin, StaffMarketMixin, ScoutingMixin, SummerMixin, CupMixin, AllStarMixin, OffersMixin, OlympicsMixin, TeamMixin, DynamicsMixin, LadderMixin, LeaguesMixin, OtherSeasonsMixin, OtherStandingsMixin, DevSplitMixin, AssignMixin, TenDayMixin, SaveMixin, MockMixin, RecruitsMixin, PortalMixin, ConferenceMixin, FaceEditorMixin, JerseysMixin, PhoneMixin):
     def __init__(self):
         here = os.path.dirname(os.path.abspath(__file__))
         self.league = sim.League(os.path.join(here, "data", "players.csv"),

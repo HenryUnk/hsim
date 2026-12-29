@@ -419,9 +419,6 @@ class PeopleMixin:
             score += min(15.0, owed / 1e6 * 0.3)      # guaranteed money they'd eat: $10M = +3, $50M+ = +15
         return score
 
-    def team_mentoring(self, tid):
-        return sum(V.mentor_strength(p, self.experience(p)) for p in self.league.team(tid))
-
     # ----- jersey numbers -----
     def set_number(self, p, num):
         p.number = num
