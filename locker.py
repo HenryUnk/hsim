@@ -1,14 +1,17 @@
 """Locker room: friend groups, older guys rubbing off on younger ones, relationships.
 
-Friend groups: passion is what connects guys. Teammates join up while the group's average passion gap stays at
-most group_gap (average linkage, so it doesn't chain into one blob); real friends and family (sheet or grown in the
-save) always start out together. A group is as big as it needs to be; a guy nobody matches is on his own.
+Friend groups: guys with similar passion who are close in age hang together. Teammates join up while the group's
+average passion gap stays at most group_gap and its average age gap at most group_age (average linkage, so it
+doesn't chain into one blob); real friends and family (sheet or grown in the save) always start out together. A group
+is as big as it needs to be. Inside a group there's peer pressure: everyone's habits (TAUGHT) drift a little toward
+the group's average, good or bad (peer_rate).
 
-Rubbing off: in a group, every guy picks up from the guys in it who are at least older_by years older than him, good
-or bad. Each stat in TAUGHT drifts toward those older guys' level (weighted by their leadership: loud guys rub off
-more), at rate x how impressionable he is (2 at 22 or younger, down to 0.3 by 30) x the gap, at most per_year_cap a
-year. A coasting 33-year-old with 55 discipline drags his young buddies' discipline down; a pro's pro pulls it up.
-Age only, every league.
+Mentors: teams assign them. A mentor is a teammate at least older_by years older; he rubs off on his guy's habits at
+full strength, good or bad: each stat drifts toward the mentor's level at rate x his voice (leadership) x how
+impressionable the kid is (1x at 22 or younger, down to impress_min by 30) x the gap, at most per_year_cap a year.
+You pick yours on the player page; other teams pick the best fit for their guys 24 and under (mentor_fit: leadership,
+passion close to the kid's, same country or position a plus). A mentor on the sheet counts unless the team picks
+someone else. Several kids can share a mentor.
 
 Relationships (players tab "relationships" column, like "551:2; 238:6" = player 551 is type 2, 238 is type 6; enter
 it on one side, the game mirrors it). Types are on the relationshipTypes tab: name, onCourt (chemistry points when
@@ -27,16 +30,19 @@ SHORT = {"focus": "FOC", "leadership": "LDR", "teamWork": "TEAM", "hustle": "HUS
          "playDiscipline": "DISC", "dedication": "DED", "passion": "PAS", "confidence": "CON", "basketballIQ": "IQ"}
 
 LOCKER = dict(
-    group_gap=4.0,        # friend groups: average passion gap of at most 4 points
+    group_gap=5.0,        # friend groups: average passion gap of at most 5 points...
+    group_age=4.0,        # ...and average age gap of at most 4 years
+    peer_rate=0.03,       # peer pressure: points a year for each point he's away from his group's average
     grind=80.0,           # group label: habits (dedication, discipline, focus, hustle) averaging 80+ = Grinders...
     coast=73.0,           # ...73 or less = Coasting, in between = Steady
-    older_by=4.0,         # a guy rubs off on groupmates at least 4 years younger
+    older_by=4.0,         # a mentor has to be at least 4 years older
+    auto_age=24.0,        # other teams give mentors to their guys this age or younger
     young_age=22.0,       # how impressionable: 1x at 22 or younger...
     old_age=30.0,         # ...down to impress_min at 30
     impress_min=0.3,
     lead_mid=75.0,        # leadership 75 rubs off at 1x; each point is about 2% more or less (0.4x to 1.5x)
-    rate=0.10,            # points a year for each point he's away from his older groupmates (a 20-point gap: 2 a year)
-    per_year_cap=3.0,     # at most 3 points a year either way in any one stat
+    rate=0.05,            # mentor: points a year for each point he is away from his mentor (a 20-point gap: 1 a year)
+    per_year_cap=2.0,     # at most 2 points a year either way in any one stat
     vibe_span=20.0,       # (bonds) similar passion, aggressiveness, confidence, hustle: 20+ apart = no vibe
     court_cap=6.0,        # lineup chemistry is capped at +/- 6 points
     court_make=0.002,     # each point: +0.2% on his team's makes and -0.2% on the other team's
@@ -54,9 +60,10 @@ def mental_gap(a, b):
     return abs(a.s("passion") - b.s("passion"))
 
 
-def make_groups(roster, together=()):
+def make_groups(roster, together=(), age_of=None):
     """Friend groups: [[players]] (two or more), biggest first; anyone left over is a loner. together: pairs that
     always start in the same group (real friends, family)."""
+    age_of = age_of or (lambda p: 25)
     clusters = [[p] for p in roster]
     for a, b in together:
         ca = next((c for c in clusters if a in c), None)
@@ -64,18 +71,26 @@ def make_groups(roster, together=()):
         if ca is not None and cb is not None and ca is not cb:
             ca += cb
             clusters.remove(cb)
-    gap = {}
+    gp, ga = {}, {}
+    ages = {p.id: age_of(p) or 25 for p in roster}
     for i, a in enumerate(roster):
         for b in roster[i + 1:]:
-            gap[(a.id, b.id)] = gap[(b.id, a.id)] = mental_gap(a, b)
+            gp[(a.id, b.id)] = gp[(b.id, a.id)] = mental_gap(a, b)
+            ga[(a.id, b.id)] = ga[(b.id, a.id)] = abs(ages[a.id] - ages[b.id])
+    L = LOCKER
     while len(clusters) > 1:
         best = None
         for i in range(len(clusters)):
             for j in range(i + 1, len(clusters)):
-                avg = sum(gap[(a.id, b.id)] for a in clusters[i] for b in clusters[j]) / (len(clusters[i]) * len(clusters[j]))
-                if best is None or avg < best[0]:
-                    best = (avg, i, j)
-        if best[0] > LOCKER["group_gap"]:
+                n = len(clusters[i]) * len(clusters[j])
+                pas = sum(gp[(a.id, b.id)] for a in clusters[i] for b in clusters[j]) / n
+                age = sum(ga[(a.id, b.id)] for a in clusters[i] for b in clusters[j]) / n
+                if pas > L["group_gap"] or age > L["group_age"]:
+                    continue
+                score = pas / L["group_gap"] + age / L["group_age"]
+                if best is None or score < best[0]:
+                    best = (score, i, j)
+        if best is None:
             break
         _, i, j = best
         clusters[i] += clusters.pop(j)
@@ -102,14 +117,38 @@ def voice(p):
     return _clamp(1.0 + (p.s("leadership") - LOCKER["lead_mid"]) * 0.02, 0.4, 1.5)
 
 
-def elders(p, group, age_of):
-    """His groupmates who are old enough to rub off on him."""
-    me = age_of(p) or 25
-    return [q for q in group if q is not p and (age_of(q) or 25) - me >= LOCKER["older_by"]]
+def can_mentor(kid, m, age_of):
+    return m is not kid and (age_of(m) or 25) - (age_of(kid) or 25) >= LOCKER["older_by"]
+
+
+def mentor_fit(kid, m):
+    """How good a match he'd be as this kid's mentor: leadership, passion close to the kid's, same country or an
+    overlapping position a plus. Higher is better."""
+    fit = m.s("leadership") - abs(m.s("passion") - kid.s("passion"))
+    if (m.info.get("nationality") or "") == (kid.info.get("nationality") or "") and m.info.get("nationality"):
+        fit += 5
+    best = lambda q: max(getattr(q, "comfort", {}) or {"x": 0}, key=lambda k: (q.comfort or {}).get(k, 0))
+    if getattr(m, "comfort", None) and getattr(kid, "comfort", None) and best(m) == best(kid):
+        fit += 3                                     # same main position
+    return fit
+
+
+def peer_pull(p, group, age, days=1):
+    """{stat: points} peer pressure: drift toward his friend group's average habits."""
+    others = [q for q in group if q is not p]
+    if not others:
+        return {}
+    out = {}
+    for stat in TAUGHT:
+        gap = sum(q.s(stat) for q in others) / len(others) - p.s(stat)
+        pts = LOCKER["peer_rate"] * impressionable(age) * gap * days / 365
+        if abs(pts) > 1e-9:
+            out[stat] = pts
+    return out
 
 
 def rub_off(p, older, age, days=1):
-    """{stat: points (+/-)} he picks up from his older groupmates over these days."""
+    """{stat: points (+/-)} he picks up from his mentor(s) over these days."""
     if not older:
         return {}
     w = [voice(q) for q in older]

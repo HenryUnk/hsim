@@ -9,31 +9,65 @@ GROUP_COLORS = [hex_color(c) for c in ("2B7BD6", "E08A1E", "8E44AD", "16A085", "
 class DynamicsMixin:
     # ----- rules -----
     def locker_room(self, tid):
-        """dict(roster, groups=[[p]], group_of={pid: index}, elders={pid: [older groupmates (plus sheet mentors)]},
-        links=[(a, b, type)], grown={(a, b)} from this save)."""
+        """dict(roster, groups=[[p]], group_of={pid: index}, mentor={kid pid: mentor}, links=[(a, b, type)],
+        grown={(a, b)} from this save)."""
         roster = [p for p in self.league.team(tid) if not p.info.get("retired")]
         rel = LK.league_relations(self.league)
         types = LK.types()
         by_id = {p.id: p for p in roster}
         together = [(by_id[a], by_id[b]) for a in by_id for b, t in rel.get(a, {}).items()
                     if b in by_id and a < b and types[t]["onCourt"] > 0 and not types[t]["mentor"]]
-        groups = LK.make_groups(roster, together)
+        groups = LK.make_groups(roster, together, self.exact_age)
         group_of = {p.id: i for i, g in enumerate(groups) for p in g}
-        elders = {}
+        picks = self.__dict__.setdefault("mentors", {})
+        mentor = {}
         for p in roster:
-            g = groups[group_of[p.id]] if p.id in group_of else []
-            older = LK.elders(p, g, self.exact_age)
-            for q in roster:                          # a mentor on the sheet always rubs off, group or not
+            mid = picks.get(str(p.id))
+            if mid == 0:                               # the team said no mentor
+                continue
+            m = by_id.get(mid)
+            if m is not None and LK.can_mentor(p, m, self.exact_age):
+                mentor[p.id] = m
+                continue
+            for q in roster:                           # a mentor on the sheet, if the team hasn't picked anyone
                 t = rel.get(p.id, {}).get(q.id)
-                if t is not None and types[t]["mentor"] and q not in older and \
-                        (self.exact_age(q) or 25) > (self.exact_age(p) or 25):
-                    older.append(q)
-            if older:
-                elders[p.id] = older
-        ids = {p.id for p in roster}
+                if t is not None and types[t]["mentor"] and LK.can_mentor(p, q, self.exact_age):
+                    mentor[p.id] = q
+                    break
+        ids = set(by_id)
         links = sorted({(min(a, b), max(a, b), t) for a in ids for b, t in rel.get(a, {}).items() if b in ids})
         grown = {(a, b) for a, b, t in links if LK.sheet_link(self.league, a, b) != t}
-        return dict(roster=roster, groups=groups, group_of=group_of, elders=elders, links=links, grown=grown)
+        return dict(roster=roster, groups=groups, group_of=group_of, mentor=mentor, links=links, grown=grown)
+
+    def mentor_options(self, p):
+        """Teammates who could mentor him, best fit first."""
+        mates = [q for q in self.league.team(p.team) if not q.info.get("retired")] if p.team is not None else []
+        return sorted((q for q in mates if LK.can_mentor(p, q, self.exact_age)), key=lambda q: -LK.mentor_fit(p, q))
+
+    def set_mentor(self, p, m):
+        """Your pick (m None = no mentor)."""
+        self.__dict__.setdefault("mentors", {})[str(p.id)] = m.id if m is not None else 0
+
+    def locker_assign(self):
+        """Other teams give their young guys (auto_age and under) the best-fit mentor; picks for guys who changed teams
+        are dropped."""
+        picks = self.__dict__.setdefault("mentors", {})
+        by_id = {p.id: p for p in self.league.players}
+        for key, mid in list(picks.items()):
+            k, m = by_id.get(int(key)), by_id.get(mid)
+            if k is None or (mid and (m is None or m.team != k.team)):
+                del picks[key]
+        teams = {p.team for p in self.league.players if p.team is not None}
+        for tid in teams:
+            if tid == self.team or sim.team_league(tid) is None:
+                continue
+            room = self.locker_room(tid)
+            for p in room["roster"]:
+                if p.id in room["mentor"] or str(p.id) in picks or (self.exact_age(p) or 99) > LK.LOCKER["auto_age"]:
+                    continue
+                opts = self.mentor_options(p)
+                if opts:
+                    picks[str(p.id)] = opts[0].id
 
     def locker_log(self):
         """This season's lessons: {"season": year, "gains": {kid pid: {stat: points}}}."""
@@ -75,12 +109,13 @@ class DynamicsMixin:
         self.league.grown_ver = self.league.__dict__.get("grown_ver", 0) + 1
 
     def locker_day(self, days=1):
-        """Older guys in a friend group rub off on the younger ones (personality, good or bad); bonds weekly."""
+        """Peer pressure in friend groups and mentors rubbing off (habits, good or bad); bonds and mentor picks weekly."""
         if self.league.__dict__.get("grown") is not self.__dict__.get("bond_types"):
             self.league.grown = self.__dict__.setdefault("bond_types", {})
             self.league.grown_ver = self.league.__dict__.get("grown_ver", 0) + 1
         if self.today.toordinal() % 7 == 0:
             self.locker_bonds()
+            self.locker_assign()
         log = self.locker_log()["gains"]
         teams = {p.team for p in self.league.players if p.team is not None}
         for tid in teams:
@@ -88,13 +123,26 @@ class DynamicsMixin:
                 continue
             room = self.locker_room(tid)
             for p in room["roster"]:
-                older = room["elders"].get(p.id)
-                if not older or getattr(p, "unsigned", False):
+                if getattr(p, "unsigned", False):
                     continue
-                for stat, pts in LK.rub_off(p, older, self.exact_age(p) or 25, days).items():
+                for stat, pts in self.locker_change(p, room, days).items():
                     p.stats[stat] = max(1.0, min(99.0, p.s(stat) + pts))
                     mine = log.setdefault(str(p.id), {})
                     mine[stat] = mine.get(stat, 0.0) + pts
+
+    def locker_change(self, p, room, days):
+        """{stat: points} from his friend group (peer pressure) and his mentor."""
+        age = self.exact_age(p) or 25
+        out = {}
+        gi = room["group_of"].get(p.id)
+        if gi is not None:
+            for k, v in LK.peer_pull(p, room["groups"][gi], age, days).items():
+                out[k] = out.get(k, 0.0) + v
+        m = room["mentor"].get(p.id)
+        if m is not None:
+            for k, v in LK.rub_off(p, [m], age, days).items():
+                out[k] = out.get(k, 0.0) + v
+        return out
 
     def locker_five(self, tid):
         """His team's five best healthy players."""
@@ -102,11 +150,8 @@ class DynamicsMixin:
         return sorted(roster, key=lambda p: -p.overall)[:5]
 
     def pace_text(self, p, room, n=3):
-        """'+1.2 DISC  -0.4 HUS' : what he's on pace to pick up this year from his older groupmates."""
-        older = room["elders"].get(p.id)
-        if not older:
-            return "", 0.0
-        now = LK.rub_off(p, older, self.exact_age(p) or 25, 365)
+        """'+1.2 DISC  -0.4 HUS': this year's pace from his friend group and mentor."""
+        now = self.locker_change(p, room, 365)
         top = sorted(((k, g) for k, g in now.items() if abs(g) >= 0.1), key=lambda kv: -abs(kv[1]))[:n]
         return "  ".join(f"{g:+.1f} {LK.SHORT[k]}" for k, g in top), sum(now.values())
 
@@ -115,14 +160,14 @@ class DynamicsMixin:
         room = self.locker_room(tid)
         color = team_color(tid)
         groups = room["groups"]
-        teachers = {q.id for older in room["elders"].values() for q in older}
+        teachers = {m.id for m in room["mentor"].values()}
         age = lambda p: self.exact_age(p) or 30
 
         card = pygame.Rect(32, 144, 1040, H - 144 - 24)
         pygame.draw.rect(s, CARD, card, border_radius=12)
         pygame.draw.rect(s, color, (card.x + 24, card.y + 22, 8, 32))
         text(s, sim.TEAM_NAMES[tid] + "  ·  Friend groups", card.x + 44, card.y + 18, 28, TEXT, bold=True)
-        text(s, "Passion connects guys. Older guys (4+ years) rub off on younger ones in their group, good or bad. Real friends stick together.",
+        text(s, "Similar passion and age hang together, and habits rub off inside a group. Mentors (right) rub off most, good or bad.",
              card.x + 24, card.y + 62, 13, SOFT)
 
         # boxes flow into three columns, shortest column first
@@ -169,12 +214,12 @@ class DynamicsMixin:
                     text(s, clip(pace, 12, box.width - 28), box.x + 26, y + 19, 12,
                          WIN if net > 0.05 else LOSS if net < -0.05 else SOFT, bold=True)
                 elif star:
-                    text(s, f"rubs off  ·  leadership {round(p.s('leadership'))}", box.x + 26, y + 19, 12, SOFT)
+                    text(s, f"mentor  ·  leadership {round(p.s('leadership'))}", box.x + 26, y + 19, 12, SOFT)
                 self.buttons.append((r, lambda pl=p: self.open_player(pl)))
                 y += 40
         if not boxes:
             text(s, "No friend groups: everyone's too different.", card.x + 24, card.y + 100, 15, SOFT)
-        text(s, "* rubs off on younger groupmates  ·  numbers: this year's pace", card.x + 24, card.bottom - 2 - 18, 12, SOFT)
+        text(s, "* mentor  ·  numbers: this year's pace from his group and mentor", card.x + 24, card.bottom - 2 - 18, 12, SOFT)
 
         # --- side: chemistry + relationships ---
         side = pygame.Rect(card.right + 24, 144, W - 32 - card.right - 24, H - 144 - 24)
@@ -188,6 +233,36 @@ class DynamicsMixin:
         text(s, f"{ch:+.1f}", side.right - 24, y - 4, 22, WIN if ch > 0 else LOSS if ch < 0 else SOFT, bold=True,
              align="right")
         y += 40
+        pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
+        y += 14
+        text(s, "MENTORS", x, y, 14, SOFT, bold=True)
+        text(s, "pick yours on a player's Relationships tab" if tid == self.team else "picked by the team", side.right - 24,
+             y, 12, SOFT, align="right")
+        y += 28
+        pairs = sorted(room["mentor"].items(), key=lambda kv: (kv[1].name, -(self.exact_age(by_id[kv[0]]) or 0)))
+        if not pairs:
+            text(s, "Nobody has a mentor.", x, y, 14, SOFT)
+            y += 26
+        for kid_id, m in pairs:
+            if y > side.bottom - 160:
+                text(s, f"+{len(pairs) - pairs.index((kid_id, m))} more", x, y, 13, SOFT)
+                y += 22
+                break
+            k = by_id[kid_id]
+            r = pygame.Rect(side.x + 12, y, side.width - 24, 42)
+            if r.collidepoint(mouse):
+                pygame.draw.rect(s, HOVER_BG, r, border_radius=6)
+            text(s, clip(f"{m.last}  ->  {k.name}", 14, wide - 40), x, y + 2, 14, TEXT, bold=True)
+            text(s, f"{int(self.exact_age(k) or 0)}", side.right - 24, y + 2, 13, SOFT, align="right")
+            now = LK.rub_off(k, [m], self.exact_age(k) or 25, 365)
+            top = sorted(((st, g) for st, g in now.items() if abs(g) >= 0.1), key=lambda kv: -abs(kv[1]))[:4]
+            net = sum(now.values())
+            if top:
+                text(s, "  ".join(f"{g:+.1f} {LK.SHORT[st]}" for st, g in top), x + 12, y + 22, 12,
+                     WIN if net > 0 else LOSS, bold=True)
+            self.buttons.append((r, lambda pl=k: self.open_player(pl)))
+            y += 44
+        y += 6
         pygame.draw.line(s, LINE, (side.x, y), (side.right, y))
         y += 14
         text(s, "RELATIONSHIPS", x, y, 14, SOFT, bold=True)
@@ -229,8 +304,9 @@ class DynamicsMixin:
             if r.collidepoint(mouse):
                 pygame.draw.rect(s, HOVER_BG, r, border_radius=6)
             pygame.draw.circle(s, col, (x + 12, y + 15), 6)
-            text(s, q.name, x + 26, y, 15, TEXT, bold=True, h=30)
-            text(s, clip(label, 13, w - 300), x + 236, y, 13, SOFT, h=30)
+            nw = text(s, q.name, x + 26, y, 15, TEXT, bold=True, h=30)
+            lx = max(x + 26 + nw + 14, x + 190)
+            text(s, clip(label, 13, max(40, r.right - lx - (50 if right else 8))), lx, y, 13, SOFT, h=30)
             if right:
                 text(s, right, r.right - 10, y, 14, right_col, bold=True, align="right", h=30)
             self.buttons.append((r, lambda pl=q: self.open_player(pl)))
@@ -266,7 +342,7 @@ class DynamicsMixin:
                 f"{v:+g}", WIN if v > 0 else LOSS)
             y += 32
 
-        # 2) friend group
+        # 2) friend group and mentor
         c = cols[1]
         x, y, w = c.x + 20, c.y + 16, c.width - 40
         text(s, "FRIEND GROUP", x, y, 14, SOFT, bold=True)
@@ -276,37 +352,62 @@ class DynamicsMixin:
         else:
             room = self.locker_room(p.team)
             gi = room["group_of"].get(p.id)
-            older = room["elders"].get(p.id, [])
             if gi is None:
-                text(s, "On his own: nobody on the team has passion like his.", x, y, 13, SOFT)
-                y += 26
+                text(s, "On his own: nobody close to his passion and age.", x, y, 13, SOFT)
+                y += 24
             else:
                 mates = sorted((q for q in room["groups"][gi] if q is not p), key=lambda q: -(self.exact_age(q) or 0))
-                younger = [q for q in mates if p in room["elders"].get(q.id, [])]
-                for q in mates:
-                    if y > c.bottom - 130:
-                        break
-                    tag = ("rubs off on him" if q in older else "he rubs off on him" if q in younger else "")
-                    row(x - 8, y, w + 16, q, f"{int(self.exact_age(q) or 0)}  ·  {tag}" if tag
-                        else f"{int(self.exact_age(q) or 0)}", GROUP_COLORS[gi % len(GROUP_COLORS)])
-                    y += 32
-            for q in older:
-                if gi is None or q not in room["groups"][gi]:
-                    row(x - 8, y, w + 16, q, "mentor (sheet)  ·  rubs off on him", team_color(p.team))
-                    y += 32
-            y += 8
+                label, _ = LK.group_label(room["groups"][gi])
+                text(s, f"{label}  ·  {len(mates) + 1} guys", x, y, 13, TEXT, bold=True)
+                y += 22
+                shown = mates[:6]
+                text(s, clip(", ".join(f"{q.last} {int(self.exact_age(q) or 0)}" for q in shown)
+                             + (f" +{len(mates) - 6}" if len(mates) > 6 else ""), 13, w), x, y, 13, SOFT)
+                y += 24
             pace, net = self.pace_text(p, room, 4)
             if pace:
                 text(s, "This year's pace:  " + pace, x, y, 13, WIN if net > 0 else LOSS, bold=True)
-                y += 22
+                y += 20
             got = self.locker_log()["gains"].get(str(p.id), {})
             top = sorted(((k, g) for k, g in got.items() if abs(g) >= 0.05), key=lambda kv: -abs(kv[1]))
             if top:
                 text(s, "This season so far:  " + "  ".join(f"{g:+.1f} {LK.SHORT[k]}" for k, g in top[:4]), x, y, 13,
                      TEXT, bold=True)
-                y += 22
-            if not older:
-                text(s, "Nobody 4+ years older in his group, so nobody's rubbing off on him.", x, y, 13, SOFT)
+                y += 20
+            y += 12
+            pygame.draw.line(s, LINE, (c.x, y), (c.right, y))
+            y += 12
+            text(s, "MENTOR", x, y, 14, SOFT, bold=True)
+            y += 26
+            mine = p.team == self.team
+            m = room["mentor"].get(p.id)
+            if m is not None:
+                row(x - 8, y, w - 112, m, f"{int(self.exact_age(m) or 0)}  ·  leadership {round(m.s('leadership'))}",
+                    team_color(p.team))
+                if mine:
+                    self.button(s, mouse, (c.right - 110, y, 90, 30), "Remove", lambda: self.set_mentor(p, None),
+                                HEADER_BG, LINE, TEXT, 13)
+                y += 36
+            else:
+                text(s, "None.", x, y, 13, SOFT)
+                y += 24
+            kids = [by_id[k] for k, mm in room["mentor"].items() if mm is p and k in by_id]
+            if kids:
+                text(s, "Mentors " + ", ".join(q.name for q in kids), x, y, 13, TEXT, bold=True)
+                y += 24
+            if mine:
+                opts = [q for q in self.mentor_options(p) if q is not m][:max(0, int((c.bottom - y - 40) // 34))]
+                if opts:
+                    text(s, "Pick a mentor (best fit first: leadership, passion, country, position)", x, y + 4, 12, SOFT)
+                    y += 26
+                for q in opts:
+                    row(x - 8, y, w - 112, q, f"{int(self.exact_age(q) or 0)} · LDR {round(q.s('leadership'))} · "
+                        f"PAS {round(q.s('passion'))}", LINE)
+                    self.button(s, mouse, (c.right - 110, y, 90, 30), "Mentor", lambda mm=q: self.set_mentor(p, mm),
+                                team_color(p.team), team_color(p.team), WHITE, 13)
+                    y += 34
+                if not opts and m is None:
+                    text(s, f"Nobody on the team is {LK.LOCKER['older_by']:.0f}+ years older.", x, y, 13, SOFT)
 
         # 3) closest teammates (bonds)
         c = cols[2]
