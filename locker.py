@@ -1,8 +1,8 @@
 """Locker room: friend groups, older guys rubbing off on younger ones, relationships.
 
-Friend groups: guys on a team with similar mentals (MENTALS) hang together. A group is as big as it needs to be:
-teammates join up while the group's average mental gap stays at most group_gap (average linkage, so it doesn't
-chain into one blob). A guy who's like nobody is a loner.
+Friend groups: passion is what connects guys. Teammates join up while the group's average passion gap stays at
+most group_gap (average linkage, so it doesn't chain into one blob); real friends and family (sheet or grown in the
+save) always start out together. A group is as big as it needs to be; a guy nobody matches is on his own.
 
 Rubbing off: in a group, every guy picks up from the guys in it who are at least older_by years older than him, good
 or bad. Each stat in TAUGHT drifts toward those older guys' level (weighted by their leadership: loud guys rub off
@@ -27,7 +27,9 @@ SHORT = {"focus": "FOC", "leadership": "LDR", "teamWork": "TEAM", "hustle": "HUS
          "playDiscipline": "DISC", "dedication": "DED", "passion": "PAS", "confidence": "CON", "basketballIQ": "IQ"}
 
 LOCKER = dict(
-    group_gap=7.0,        # friend groups: average mental gap (MENTALS) of at most 7 points
+    group_gap=4.0,        # friend groups: average passion gap of at most 4 points
+    grind=80.0,           # group label: habits (dedication, discipline, focus, hustle) averaging 80+ = Grinders...
+    coast=73.0,           # ...73 or less = Coasting, in between = Steady
     older_by=4.0,         # a guy rubs off on groupmates at least 4 years younger
     young_age=22.0,       # how impressionable: 1x at 22 or younger...
     old_age=30.0,         # ...down to impress_min at 30
@@ -48,12 +50,20 @@ def _clamp(x, lo, hi):
 
 
 def mental_gap(a, b):
-    return sum(abs(a.s(k) - b.s(k)) for k in MENTALS) / len(MENTALS)
+    """What decides friend groups: how far apart their passion is."""
+    return abs(a.s("passion") - b.s("passion"))
 
 
-def make_groups(roster):
-    """Friend groups: [[players]] (two or more), biggest first; anyone left over is a loner."""
+def make_groups(roster, together=()):
+    """Friend groups: [[players]] (two or more), biggest first; anyone left over is a loner. together: pairs that
+    always start in the same group (real friends, family)."""
     clusters = [[p] for p in roster]
+    for a, b in together:
+        ca = next((c for c in clusters if a in c), None)
+        cb = next((c for c in clusters if b in c), None)
+        if ca is not None and cb is not None and ca is not cb:
+            ca += cb
+            clusters.remove(cb)
     gap = {}
     for i, a in enumerate(roster):
         for b in roster[i + 1:]:
@@ -70,6 +80,12 @@ def make_groups(roster):
         _, i, j = best
         clusters[i] += clusters.pop(j)
     return sorted((c for c in clusters if len(c) > 1), key=lambda c: -len(c))
+
+
+def group_label(group):
+    """Grinders / Steady / Coasting, from the group's average habits."""
+    avg = sum(p.s(k) for p in group for k in ("dedication", "playDiscipline", "focus", "hustle")) / (4 * len(group))
+    return ("Grinders" if avg >= LOCKER["grind"] else "Coasting" if avg <= LOCKER["coast"] else "Steady"), avg
 
 
 def impressionable(age):

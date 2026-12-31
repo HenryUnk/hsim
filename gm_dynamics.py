@@ -12,10 +12,13 @@ class DynamicsMixin:
         """dict(roster, groups=[[p]], group_of={pid: index}, elders={pid: [older groupmates (plus sheet mentors)]},
         links=[(a, b, type)], grown={(a, b)} from this save)."""
         roster = [p for p in self.league.team(tid) if not p.info.get("retired")]
-        groups = LK.make_groups(roster)
-        group_of = {p.id: i for i, g in enumerate(groups) for p in g}
         rel = LK.league_relations(self.league)
         types = LK.types()
+        by_id = {p.id: p for p in roster}
+        together = [(by_id[a], by_id[b]) for a in by_id for b, t in rel.get(a, {}).items()
+                    if b in by_id and a < b and types[t]["onCourt"] > 0 and not types[t]["mentor"]]
+        groups = LK.make_groups(roster, together)
+        group_of = {p.id: i for i, g in enumerate(groups) for p in g}
         elders = {}
         for p in roster:
             g = groups[group_of[p.id]] if p.id in group_of else []
@@ -119,7 +122,7 @@ class DynamicsMixin:
         pygame.draw.rect(s, CARD, card, border_radius=12)
         pygame.draw.rect(s, color, (card.x + 24, card.y + 22, 8, 32))
         text(s, sim.TEAM_NAMES[tid] + "  ·  Friend groups", card.x + 44, card.y + 18, 28, TEXT, bold=True)
-        text(s, "Similar mentals hang together. Older guys (4+ years) rub off on younger ones in their group, good or bad.",
+        text(s, "Passion connects guys. Older guys (4+ years) rub off on younger ones in their group, good or bad. Real friends stick together.",
              card.x + 24, card.y + 62, 13, SOFT)
 
         # boxes flow into three columns, shortest column first
@@ -145,10 +148,9 @@ class DynamicsMixin:
             if gi is None:
                 title = f"On their own  ·  {len(members)}"
             else:
-                avg = {k: sum(p.s(k) for p in g) / len(g) for k in ("playDiscipline", "dedication", "focus", "hustle")}
-                hi = max(avg, key=avg.get)
-                lo = min(avg, key=avg.get)
-                title = f"{len(members)} guys  ·  high {LK.SHORT[hi]}, low {LK.SHORT[lo]}"
+                label, habits = LK.group_label(g)
+                pas = sum(p.s("passion") for p in g) / len(g)
+                title = f"{label}  ·  {len(members)} guys  ·  passion {pas:.0f}"
             text(s, title, box.x + 14, box.y + 12, 14, TEXT, bold=True)
             y = box.y + 40
             for p in members:
@@ -276,7 +278,7 @@ class DynamicsMixin:
             gi = room["group_of"].get(p.id)
             older = room["elders"].get(p.id, [])
             if gi is None:
-                text(s, "On his own: nobody on the team has mentals like his.", x, y, 13, SOFT)
+                text(s, "On his own: nobody on the team has passion like his.", x, y, 13, SOFT)
                 y += 26
             else:
                 mates = sorted((q for q in room["groups"][gi] if q is not p), key=lambda q: -(self.exact_age(q) or 0))
